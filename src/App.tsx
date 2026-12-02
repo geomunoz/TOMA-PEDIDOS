@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Header } from './components/Header';
+import { Header, AppTab } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { CakeBuilder } from './components/CakeBuilder';
 import { OfficialReceipt } from './components/OfficialReceipt';
 import { AdminPanel } from './components/AdminPanel';
+import { ProductionScheduleView } from './components/ProductionScheduleView';
 import { SecurityModal } from './components/SecurityModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { GoogleSheetsPanel } from './components/GoogleSheetsPanel';
@@ -34,7 +35,9 @@ export default function App() {
   });
 
   // Active tab state
-  const [activeTab, setActiveTab] = useState<'builder' | 'receipt' | 'admin' | 'sheets'>('builder');
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    sessionUser?.rol === 'produccion' ? 'produccion' : 'builder'
+  );
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<Order>(orders[0]);
 
   const [isSecurityModalOpen, setIsSecurityModalOpen] = useState<boolean>(false);
@@ -154,7 +157,7 @@ export default function App() {
 
   const handleLoginSuccess = (user: SessionUser) => {
     setSessionUser(user);
-    setActiveTab('builder');
+    setActiveTab(user.rol === 'produccion' ? 'produccion' : 'builder');
   };
 
   const handleLogout = () => {
@@ -172,7 +175,12 @@ export default function App() {
   }
 
   const isAdmin = sessionUser.rol === 'admin';
-  const currentTab = isAdmin ? activeTab : 'builder';
+  const isProduccion = sessionUser.rol === 'produccion';
+  const currentTab: AppTab = isAdmin
+    ? activeTab
+    : isProduccion
+      ? 'produccion'
+      : 'builder';
 
   return (
     <GoogleSheetsProvider>
@@ -181,7 +189,7 @@ export default function App() {
       <Header
         activeTab={currentTab}
         onSelectTab={(tab) => {
-          if (isAdmin || tab === 'builder') {
+          if (isAdmin || (isProduccion && tab === 'produccion') || (!isProduccion && tab === 'builder')) {
             setActiveTab(tab);
           }
         }}
@@ -230,12 +238,19 @@ export default function App() {
         </div>
 
         {/* Tab view routing */}
-        {currentTab === 'builder' && (
+        {(isAdmin || (!isProduccion && currentTab === 'builder')) && currentTab === 'builder' && (
           <CakeBuilder
             onOrderCreated={handleOrderCreated}
             onViewReceipt={handleViewReceipt}
             currentUserName={sessionUser.nombre}
             canViewReceiptTab={isAdmin}
+          />
+        )}
+
+        {(isAdmin || isProduccion) && currentTab === 'produccion' && (
+          <ProductionScheduleView
+            localOrders={orders}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
           />
         )}
 
@@ -267,7 +282,7 @@ export default function App() {
       <MobileBottomNav
         activeTab={currentTab}
         onSelectTab={(tab) => {
-          if (isAdmin || tab === 'builder') {
+          if (isAdmin || (isProduccion && tab === 'produccion') || (!isProduccion && tab === 'builder')) {
             setActiveTab(tab);
           }
         }}

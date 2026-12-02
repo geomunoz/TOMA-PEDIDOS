@@ -3,9 +3,11 @@ import { ShieldCheck, Bell, LogOut, User as UserIcon } from 'lucide-react';
 import { BakeryLogo } from './BakeryLogo';
 import { SessionUser } from '../services/sessionAuth';
 
+export type AppTab = 'builder' | 'receipt' | 'produccion' | 'admin' | 'sheets';
+
 interface HeaderProps {
-  activeTab: 'builder' | 'receipt' | 'admin' | 'sheets';
-  onSelectTab: (tab: 'builder' | 'receipt' | 'admin' | 'sheets') => void;
+  activeTab: AppTab;
+  onSelectTab: (tab: AppTab) => void;
   unreadNotificationsCount: number;
   onOpenNotifications: () => void;
   onOpenSecurity: () => void;
@@ -23,62 +25,84 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout
 }) => {
   const isAdmin = currentUser.rol === 'admin';
+  const isProduccion = currentUser.rol === 'produccion';
+  const roleLabel = isAdmin ? 'Admin' : isProduccion ? 'Producción' : 'Vendedor';
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e3e0d8]">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e3e0d8] no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[72px] py-2.5 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zone 1: Original Bakery Logo + TOMA PEDIDOS */}
         <button
-          onClick={() => onSelectTab('builder')}
+          onClick={() => onSelectTab(isProduccion ? 'produccion' : 'builder')}
           className="flex items-center gap-3 text-left cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           title="La Viña Dulce - Toma Pedidos"
         >
           <BakeryLogo variant="horizontal" size="sm" showSubtitle={false} showTomaPedidos={true} />
         </button>
 
-        {/* Zone 2: Navigation links (only visible for admin role) */}
-        {isAdmin && (
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#57534e]">
+        {/* Zone 2: Navigation links (admin sees all tabs; produccion sees Tabulación Producción; vendedor sees none) */}
+        {(isAdmin || isProduccion) && (
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-[#57534e]">
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => onSelectTab('builder')}
+                  className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
+                    activeTab === 'builder'
+                      ? 'text-[#6d3b47] font-semibold border-[#6d3b47]'
+                      : 'border-transparent hover:text-[#1f1e1c]'
+                  }`}
+                >
+                  Personalizar
+                </button>
+                <button
+                  onClick={() => onSelectTab('receipt')}
+                  className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
+                    activeTab === 'receipt'
+                      ? 'text-[#6d3b47] font-semibold border-[#6d3b47]'
+                      : 'border-transparent hover:text-[#1f1e1c]'
+                  }`}
+                >
+                  Nota de Pedido
+                </button>
+              </>
+            )}
+
             <button
-              onClick={() => onSelectTab('builder')}
+              onClick={() => onSelectTab('produccion')}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
-                activeTab === 'builder'
-                  ? 'text-[#6d3b47] font-semibold border-[#6d3b47]'
-                  : 'border-transparent hover:text-[#1f1e1c]'
-              }`}
-            >
-              Personalizar
-            </button>
-            <button
-              onClick={() => onSelectTab('receipt')}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
-                activeTab === 'receipt'
-                  ? 'text-[#6d3b47] font-semibold border-[#6d3b47]'
-                  : 'border-transparent hover:text-[#1f1e1c]'
-              }`}
-            >
-              Nota de Pedido
-            </button>
-            <button
-              onClick={() => onSelectTab('admin')}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
-                activeTab === 'admin'
+                activeTab === 'produccion'
                   ? 'text-[#3a6b5c] font-semibold border-[#3a6b5c]'
                   : 'border-transparent hover:text-[#1f1e1c]'
               }`}
             >
-              Panel Taller
+              Tabulación Producción
             </button>
-            <button
-              onClick={() => onSelectTab('sheets')}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
-                activeTab === 'sheets'
-                  ? 'text-[#3a6b5c] font-semibold border-[#3a6b5c]'
-                  : 'border-transparent hover:text-[#1f1e1c]'
-              }`}
-            >
-              Google Sheets
-            </button>
+
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => onSelectTab('admin')}
+                  className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
+                    activeTab === 'admin'
+                      ? 'text-[#3a6b5c] font-semibold border-[#3a6b5c]'
+                      : 'border-transparent hover:text-[#1f1e1c]'
+                  }`}
+                >
+                  Panel Taller
+                </button>
+                <button
+                  onClick={() => onSelectTab('sheets')}
+                  className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1.5 border-b-2 ${
+                    activeTab === 'sheets'
+                      ? 'text-[#3a6b5c] font-semibold border-[#3a6b5c]'
+                      : 'border-transparent hover:text-[#1f1e1c]'
+                  }`}
+                >
+                  Google Sheets
+                </button>
+              </>
+            )}
           </nav>
         )}
 
@@ -118,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
               {currentUser.nombre}
             </span>
             <span className="hidden sm:inline text-[10px] font-bold uppercase text-[#57534e] border-l border-[#e3e0d8] pl-1.5">
-              {isAdmin ? 'Admin' : 'Vendedor'}
+              {roleLabel}
             </span>
           </div>
 

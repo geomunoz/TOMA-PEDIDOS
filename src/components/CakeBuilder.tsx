@@ -124,6 +124,9 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({
     clientesSourceLabel,
     loadClientesDirectory,
     findClienteByIdNumber,
+    requestAppendOrder,
+    syncStatusMessage,
+    isSyncing,
   } = useGoogleSheets();
 
   useEffect(() => {
@@ -555,12 +558,12 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({
             </div>
           </div>
 
-          {/* Shape Selection */}
+          {/* Shape / Molde Principal Selection */}
           <div className="space-y-3 pt-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
-              Forma Principal del Pastel:
+              Molde / Forma Principal del Pastel:
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {CAKE_SHAPES.map((shp) => {
                 const isSelected = shape === shp.id;
                 return (
@@ -831,14 +834,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({
           {/* Líneas de Decoración */}
           <div className="space-y-2">
             <label htmlFor={decorationNotesInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
-              Detalles de Decoración (Campo "Decoración" de la Nota):
+              Decorado (Temática, colores, texto en torta o referencias):
             </label>
             <textarea
               id={decorationNotesInputId}
               rows={3}
               value={decorationNotes}
               onChange={(e) => setDecorationNotes(e.target.value)}
-              placeholder="Describa el diseño: colores predominantes, cobertura (Chantilly, Buttercream, Fondant), detalles de acabado..."
+              placeholder="Describa temática, colores predominantes, cobertura, texto en torta, referencias o detalles de acabado para taller..."
               className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none leading-relaxed"
             />
           </div>
@@ -1422,6 +1425,39 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({
                   <span>Conectar POS / Opciones</span>
                 </button>
               </div>
+
+              <button
+                type="button"
+                disabled={isSyncing || isLoggingIn}
+                onClick={async () => {
+                  const finalOrder = {
+                    ...completedOrderModal,
+                    customer: {
+                      ...completedOrderModal.customer,
+                      phone: modalPhone || completedOrderModal.customer.phone
+                    }
+                  };
+                  if (needsAuth) {
+                    const ok = await handleGoogleLogin();
+                    if (!ok) return;
+                  }
+                  requestAppendOrder(finalOrder);
+                }}
+                className="w-full py-2.5 px-4 bg-[#eef5f2] hover:bg-[#dfeee7] text-[#2d5649] border border-[#c8ded6] font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[#3a6b5c]" />
+                <span>
+                  {needsAuth
+                    ? 'Conectar Google y Guardar en Sheets'
+                    : 'Enviar Pedido a Google Sheets'}
+                </span>
+              </button>
+
+              {syncStatusMessage && (
+                <p className="text-[11px] font-medium text-[#2d5649] bg-[#eef5f2] border border-[#c8ded6] rounded-lg px-3 py-1.5">
+                  {syncStatusMessage}
+                </p>
+              )}
 
               {canViewReceiptTab ? (
                 <button

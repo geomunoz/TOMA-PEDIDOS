@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'vendedor';
+export type UserRole = 'admin' | 'vendedor' | 'produccion';
 
 export interface SessionUser {
   usuario: string;
@@ -22,7 +22,7 @@ export function getStoredSession(): SessionUser | null {
       parsed.usuario.trim() !== '' &&
       typeof parsed.nombre === 'string' &&
       parsed.nombre.trim() !== '' &&
-      (parsed.rol === 'admin' || parsed.rol === 'vendedor')
+      (parsed.rol === 'admin' || parsed.rol === 'vendedor' || parsed.rol === 'produccion')
     ) {
       return {
         usuario: parsed.usuario.trim(),
@@ -110,10 +110,17 @@ export async function loginWithGoogleSheets(
   }
 
   const userSource = payload.user || payload.data || payload;
+  const normalizedRole = String(userSource.rol || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   const resolvedRole: UserRole =
-    String(userSource.rol || '').toLowerCase().trim() === 'admin'
+    normalizedRole === 'admin'
       ? 'admin'
-      : 'vendedor';
+      : normalizedRole === 'produccion'
+        ? 'produccion'
+        : 'vendedor';
 
   const sessionUser: SessionUser = {
     usuario: String(userSource.usuario || cleanUser).trim(),

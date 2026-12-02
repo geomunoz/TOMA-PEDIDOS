@@ -11,6 +11,7 @@ export interface SheetTabInfo {
   sheetId: number;
   title: string;
   index: number;
+  sheetType?: string;
   rowCount?: number;
   columnCount?: number;
 }
@@ -118,7 +119,7 @@ export async function getSpreadsheetMetadata(
 ): Promise<SpreadsheetMetadata> {
   const id = extractSpreadsheetId(spreadsheetId);
   const fields = encodeURIComponent(
-    'spreadsheetId,properties.title,spreadsheetUrl,sheets.properties(sheetId,title,index,gridProperties)'
+    'spreadsheetId,properties.title,spreadsheetUrl,sheets.properties(sheetId,title,index,sheetType,gridProperties)'
   );
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}?fields=${fields}`;
 
@@ -135,6 +136,7 @@ export async function getSpreadsheetMetadata(
         sheetId: number;
         title: string;
         index: number;
+        sheetType?: string;
         gridProperties?: { rowCount?: number; columnCount?: number };
       };
     }>;
@@ -145,6 +147,7 @@ export async function getSpreadsheetMetadata(
       sheetId: s.properties?.sheetId ?? 0,
       title: s.properties?.title || 'Hoja',
       index: s.properties?.index ?? 0,
+      sheetType: s.properties?.sheetType || 'GRID',
       rowCount: s.properties?.gridProperties?.rowCount,
       columnCount: s.properties?.gridProperties?.columnCount,
     }))
@@ -163,10 +166,12 @@ export async function readSheetValues(
   accessToken: string,
   spreadsheetId: string,
   sheetTitle: string,
-  range = 'A1:Z200'
+  range?: string
 ): Promise<string[][]> {
   const id = extractSpreadsheetId(spreadsheetId);
-  const fullRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!${range}`);
+  const escapedTitle = escapeSheetTitle(sheetTitle);
+  const rangeExpr = range ? `${escapedTitle}!${range}` : escapedTitle;
+  const fullRange = encodeURIComponent(rangeExpr);
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${fullRange}`;
 
   const res = await fetch(url, {
@@ -344,7 +349,7 @@ export async function fetchClientesDirectory(
     );
   }
 
-  const rows = await readSheetValues(accessToken, meta.spreadsheetId, clientesTab.title, 'A1:Z2000');
+  const rows = await readSheetValues(accessToken, meta.spreadsheetId, clientesTab.title);
   const clients = parseClientesFromSheetRows(rows);
 
   return {
@@ -424,6 +429,105 @@ export function orderToSheetRow(order: Order): (string | number)[] {
     order.financials.paymentReference || '',
     order.vendedor || '',
   ];
+}
+
+function normalizeHeaderKey(header: string): string {
+  return (header || '')
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function buildRowForExistingHeaders(headers: string[], order: Order): (string | number)[] {
+  const normalizedHeaders = headers.map(normalizeHeaderKey);
+  const hasSeparateShapeCol = normalizedHeaders.some(
+    (h) => h === 'forma' || h === 'formapastel'
+  );
+  const hasSeparateMessageCol = normalizedHeaders.some(
+    (h) => h === 'mensajepastel' || h === 'mensaje' || h === 'textoentorta'
+  );
+
+  const extras: string[] = [];
+  if (order.cake.hasEdiblePaper) extras.push('Papel comestible');
+  if (order.cake.hasTopper) extras.push('Topper personalizado');
+  if (order.cake.hasCustomTopper) extras.push(order.cake.customTopperText || 'Otro topper');
+
+  const paymentLabels: Record<PaymentMethod, string> = {
+    efectivo: 'EFECTIVO',
+    ahorita: 'AHORITA BANCO DE LOJA',
+    deuna: 'DE UNA BANCO PICHINCHA',
+    pago_mego: 'PAGO MEGO',
+    jep_fast: 'JEP FAST',
+  };
+
+  const combinedMold =
+    order.cake.moldType &&
+    !order.cake.moldType.toLowerCase().includes(order.cake.shape.toLowerCase())
+      ? `${order.cake.shape} · ${order.cake.moldType}`
+      : order.cake.moldType || order.cake.shape;
+
+  const combinedDecor = [
+    order.cake.decorationNotes || '',
+    order.cake.cakeMessage ? `Texto en torta: "${order.cake.cakeMessage}"` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  return normalizedHeaders.map((key) => {
+    if (key === 'npedido' || key === 'nropedido' || key === 'numeropedido' || key === 'pedido')
+      return order.orderNumber;
+    if (key === 'fecharegistro' || key === 'creado' || key === 'fecha')
+      return order.createdAt;
+    if (key === 'cliente' || key === 'nombrecliente' || key === 'nombreyapellido')
+      return order.customer.name;
+    if (key === 'rucci' || key === 'ruc' || key === 'cedula' || key === 'identificacion')
+      return order.customer.idNumber || 'Consumidor Final';
+    if (key === 'telefono' || key === 'celular' || key === 'whatsapp')
+      return order.customer.phone;
+    if (key === 'motivo' || key === 'ocasion') return order.cake.occasion;
+    if (
+      key === 'cantidadpasteles' ||
+      key === 'pasteles' ||
+      key === 'cantidad' ||
+      key === 'numpasteles'
+    )
+      return order.cake.cakeCount;
+    if (key === 'porciones') return order.cake.portions;
+    if (key === 'molde' || key === 'moldes') {
+      return hasSeparateShapeCol ? order.cake.moldType || 'Estándar' : combinedMold;
+    }
+    if (key === 'forma' || key === 'formapastel') return order.cake.shape;
+    if (key === 'masa' || key === 'sabor') {
+      return order.cake.dough === 'Otra' && order.cake.customDoughText
+        ? order.cake.customDoughText
+        : order.cake.dough;
+    }
+    if (key === 'rellenos' || key === 'relleno') return order.cake.fillings.join(', ');
+    if (key === 'extras') return extras.join(', ') || 'Ninguno';
+    if (key === 'decorado' || key === 'decoracion') {
+      return hasSeparateMessageCol ? order.cake.decorationNotes || '' : combinedDecor;
+    }
+    if (key === 'mensajepastel' || key === 'mensaje' || key === 'textoentorta') {
+      return order.cake.cakeMessage || '';
+    }
+    if (key === 'fechaentrega') return order.deliveryDate;
+    if (key === 'horaentrega' || key === 'hora') return order.deliveryTime;
+    if (key === 'estado') return order.status;
+    if (key === 'valortotalusd' || key === 'valortotal' || key === 'total')
+      return Number(order.financials.totalValue.toFixed(2));
+    if (key === 'abonousd' || key === 'abono' || key === 'anticipo')
+      return Number(order.financials.depositPaid.toFixed(2));
+    if (key === 'saldousd' || key === 'saldo')
+      return Number(order.financials.balanceDue.toFixed(2));
+    if (key === 'formadepago' || key === 'formapago' || key === 'pago')
+      return paymentLabels[order.financials.paymentMethod] || order.financials.paymentMethod;
+    if (key === 'ntransaccion' || key === 'nrotransaccion' || key === 'transaccion' || key === 'comprobante')
+      return order.financials.paymentReference || '';
+    if (key === 'vendedor') return order.vendedor || '';
+    return '';
+  });
 }
 
 export async function createBakerySpreadsheet(
@@ -544,13 +648,15 @@ export async function appendOrderToSheet(
   order: Order
 ): Promise<void> {
   const id = extractSpreadsheetId(spreadsheetId);
-  const existing = await readSheetValues(accessToken, id, sheetTitle, 'A1:A2');
+  const existingHeaderRows = await readSheetValues(accessToken, id, sheetTitle, 'A1:Z1');
 
   const valuesToAppend: (string | number)[][] = [];
-  if (existing.length === 0) {
+  if (existingHeaderRows.length === 0 || existingHeaderRows[0].length === 0) {
     valuesToAppend.push(ORDER_SHEET_HEADERS);
+    valuesToAppend.push(orderToSheetRow(order));
+  } else {
+    valuesToAppend.push(buildRowForExistingHeaders(existingHeaderRows[0], order));
   }
-  valuesToAppend.push(orderToSheetRow(order));
 
   const appendRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
   const res = await fetch(
@@ -567,14 +673,39 @@ export async function appendOrderToSheet(
   await handleGoogleResponse(res);
 }
 
-export function parseOrdersFromSheetRows(values: string[][]): Order[] {
-  if (values.length < 2) return [];
-  const headers = values[0].map((h) => h.trim().toLowerCase());
-  const hasOrderNumberCol = headers[0]?.includes('pedido') || headers[0]?.includes('nº');
-  if (!hasOrderNumberCol) return [];
+function normalizeSheetDate(raw: string): string {
+  const val = (raw || '').trim();
+  if (!val) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0, 10);
+  const slashMatch = val.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (slashMatch) {
+    const [, d, m, y] = slashMatch;
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  return val;
+}
 
-  const validDoughs: DoughFlavor[] = ['Vainilla', 'Chocolate', 'Mixta', 'Otra'];
-  const validShapes: CakeShape[] = ['Redondo', 'Cuadrado', 'Corazón', 'Rectangular'];
+function normalizeSheetTime(raw: string): string {
+  const val = (raw || '').trim();
+  if (!val) return '';
+  const match = val.match(/(\d{1,2}):(\d{2})/);
+  if (match) {
+    return `${match[1].padStart(2, '0')}:${match[2]}`;
+  }
+  return val;
+}
+
+function inferCakeShape(rawShape: string, rawMold: string): CakeShape {
+  const combined = `${rawShape} ${rawMold}`.toLowerCase();
+  if (combined.includes('piso')) return 'Pisos';
+  if (combined.includes('rectangular') || combined.includes('plancha')) return 'Rectangular';
+  if (combined.includes('cuadrado')) return 'Cuadrado';
+  if (combined.includes('coraz')) return 'Corazón';
+  return 'Redondo';
+}
+
+function parseOrderStatus(raw: string): OrderStatus {
+  const trimmed = (raw || '').trim();
   const validStatuses: OrderStatus[] = [
     'recibido',
     'anticipo_confirmado',
@@ -585,6 +716,60 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
     'entregado',
     'cancelado',
   ];
+  if (validStatuses.includes(trimmed as OrderStatus)) {
+    return trimmed as OrderStatus;
+  }
+  const lower = trimmed
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (lower.includes('cancel')) return 'cancelado';
+  if (lower.includes('entreg')) return 'entregado';
+  if (lower.includes('listo') || lower.includes('despach')) return 'listo_despacho';
+  if (lower.includes('calidad')) return 'control_calidad';
+  if (lower.includes('decor')) return 'en_decoracion';
+  if (lower.includes('horne')) return 'en_horneado';
+  if (lower.includes('anticipo') || lower.includes('confirm')) return 'anticipo_confirmado';
+  return 'recibido';
+}
+
+export function parseOrdersFromSheetRows(values: string[][]): Order[] {
+  if (values.length < 2) return [];
+  const normalizedHeaders = values[0].map(normalizeHeaderKey);
+
+  const findCol = (candidates: string[]): number =>
+    normalizedHeaders.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
+
+  const colOrderNum = findCol(['npedido', 'nropedido', 'numeropedido']);
+  const colCreated = findCol(['fecharegistro', 'creado']);
+  const colClient = findCol(['cliente', 'nombrecliente', 'nombreyapellido']);
+  const colIdNum = findCol(['rucci', 'cedula', 'ruc', 'identificacion']);
+  const colPhone = findCol(['telefono', 'celular', 'whatsapp']);
+  const colOccasion = findCol(['motivo', 'ocasion']);
+  const colCakeCount = findCol(['cantidadpasteles', 'pasteles', 'cantidad', 'numpasteles']);
+  const colPortions = findCol(['porciones']);
+  const colMold = findCol(['moldes', 'molde']);
+  const colDough = findCol(['masa', 'sabor']);
+  const colShape = findCol(['forma', 'formapastel']);
+  const colFillings = findCol(['rellenos', 'relleno']);
+  const colExtras = findCol(['extras']);
+  const colDecor = findCol(['decoracion', 'decorado']);
+  const colCakeMsg = findCol(['mensajepastel', 'mensaje', 'textoentorta']);
+  const colDelDate = findCol(['fechaentrega']);
+  const colDelTime = findCol(['horaentrega', 'hora']);
+  const colStatus = findCol(['estado']);
+  const colTotal = findCol(['valortotal', 'total']);
+  const colDeposit = findCol(['abono', 'anticipo']);
+  const colPayment = findCol(['formadepago', 'formapago']);
+  const colTxRef = findCol(['ntransaccion', 'nrotransaccion', 'transaccion', 'comprobante']);
+  const colSeller = findCol(['vendedor']);
+
+  const looksLikeProductionSheet =
+    colClient >= 0 && (colDelDate >= 0 || colMold >= 0 || colDecor >= 0);
+
+  if (colOrderNum < 0 && !looksLikeProductionSheet) return [];
+
+  const validDoughs: DoughFlavor[] = ['Vainilla', 'Chocolate', 'Mixta', 'Otra'];
 
   const parsePayment = (val: string): PaymentMethod => {
     const upper = (val || '').toUpperCase();
@@ -599,75 +784,225 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
 
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
-    const orderNumber = (row[0] || '').trim();
-    const customerName = (row[2] || '').trim();
-    if (!orderNumber || !customerName) continue;
+    const getVal = (colIdx: number, fallback = '') =>
+      colIdx >= 0 ? String(row[colIdx] || '').trim() : fallback;
 
-    const rawDough = (row[9] || 'Vainilla').trim();
+    const customerName = getVal(colClient);
+    const rawOrderNum = getVal(colOrderNum);
+    const orderNumber = rawOrderNum || `SH-${String(i).padStart(5, '0')}`;
+    if (!customerName && !rawOrderNum) continue;
+
+    const rawDough = getVal(colDough, 'Vainilla') || 'Vainilla';
     const matchedDough = validDoughs.find((d) => d.toLowerCase() === rawDough.toLowerCase());
-    const rawShape = (row[10] || 'Redondo').trim();
-    const matchedShape = validShapes.find((s) => s.toLowerCase() === rawShape.toLowerCase()) || 'Redondo';
-    const rawStatus = (row[17] || 'recibido').trim() as OrderStatus;
-    const status = validStatuses.includes(rawStatus) ? rawStatus : 'recibido';
+    const moldText = getVal(colMold, 'Estándar');
+    const rawShape = getVal(colShape);
+    const matchedShape = inferCakeShape(rawShape, moldText);
+    const status = parseOrderStatus(getVal(colStatus, 'recibido'));
 
-    const totalValue = Number(String(row[18] || '0').replace(/[^0-9.-]/g, '')) || 0;
-    const depositPaid = Number(String(row[19] || '0').replace(/[^0-9.-]/g, '')) || 0;
+    const totalValue = Number(getVal(colTotal, '0').replace(/[^0-9.-]/g, '')) || 0;
+    const depositPaid = Number(getVal(colDeposit, '0').replace(/[^0-9.-]/g, '')) || 0;
     const balanceDue = Math.max(0, totalValue - depositPaid);
-    const extrasLower = (row[12] || '').toLowerCase();
+    const extrasLower = getVal(colExtras).toLowerCase();
+    const deliveryDate =
+      normalizeSheetDate(getVal(colDelDate)) || new Date().toISOString().slice(0, 10);
+    const deliveryTime = normalizeSheetTime(getVal(colDelTime)) || '15:00';
+    const createdAt =
+      getVal(colCreated) || new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const seller = getVal(colSeller);
 
     parsedOrders.push({
       id: `ord-${orderNumber}-${i}`,
       orderNumber,
-      createdAt: row[1] || new Date().toISOString().slice(0, 16).replace('T', ' '),
+      createdAt,
       updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
       customer: {
-        name: customerName,
-        idNumber: row[3] || 'Consumidor Final',
-        phone: row[4] || '',
+        name: customerName || 'Cliente sin nombre',
+        idNumber: getVal(colIdNum, 'Consumidor Final') || 'Consumidor Final',
+        phone: getVal(colPhone),
         address: 'Retiro en tienda (18 de Noviembre 211-11 y Mercadillo)',
       },
       cake: {
-        occasion: row[5] || 'Cumpleaños',
-        cakeCount: Number(row[6]) || 1,
-        portions: Number(row[7]) || 20,
-        moldType: row[8] || 'Molde Nº 22',
+        occasion: getVal(colOccasion, 'Pedido Personalizado') || 'Pedido Personalizado',
+        cakeCount: Math.max(1, Number(getVal(colCakeCount, '1').replace(/[^0-9]/g, '')) || 1),
+        portions: Math.max(1, Number(getVal(colPortions, '20').replace(/[^0-9]/g, '')) || 20),
+        moldType: moldText || matchedShape,
         dough: matchedDough || 'Otra',
         customDoughText: matchedDough ? undefined : rawDough,
         shape: matchedShape,
-        fillings: (row[11] || '')
+        fillings: getVal(colFillings)
           .split(',')
           .map((f) => f.trim())
           .filter(Boolean),
         hasEdiblePaper: extrasLower.includes('papel'),
         hasTopper: extrasLower.includes('topper'),
         hasCustomTopper: extrasLower.includes('otro'),
-        decorationNotes: row[13] || '',
-        cakeMessage: row[14] || '',
+        decorationNotes: getVal(colDecor),
+        cakeMessage: getVal(colCakeMsg),
       },
-      deliveryDate: row[15] || new Date().toISOString().slice(0, 10),
-      deliveryTime: row[16] || '15:00',
+      deliveryDate,
+      deliveryTime,
       deliveryType: 'pickup',
       financials: {
         totalValue,
         depositPaid,
         balanceDue,
         currency: 'USD',
-        paymentMethod: parsePayment(row[21] || ''),
-        paymentReference: row[22] || '',
+        paymentMethod: parsePayment(getVal(colPayment)),
+        paymentReference: getVal(colTxRef),
         isPaidInFull: balanceDue <= 0,
       },
       status,
-      vendedor: row[23] || undefined,
+      vendedor: seller || undefined,
       statusHistory: [
         {
           status,
-          timestamp: row[1] || new Date().toISOString().slice(0, 16).replace('T', ' '),
-          comment: 'Importado desde Google Sheets.',
-          updatedBy: row[23] || 'Google Sheets',
+          timestamp: createdAt,
+          comment: 'Consultado desde Google Sheets.',
+          updatedBy: seller || 'Google Sheets',
         },
       ],
     });
   }
 
   return parsedOrders;
+}
+
+const EXCLUDED_PEDIDOS_TABS = new Set([
+  'clientes',
+  'usuarios',
+  'users',
+  'dashboard',
+  'resumen',
+  'reportes',
+  'config',
+  'configuracion',
+]);
+
+function pickPedidosTabFromMetadata(
+  meta: SpreadsheetMetadata,
+  preferredTabTitle?: string
+): SheetTabInfo | null {
+  const gridSheets = meta.sheets.filter((s) => s.sheetType !== 'OBJECT');
+  const pool = gridSheets.length > 0 ? gridSheets : meta.sheets;
+  if (pool.length === 0) return null;
+
+  const exactPedidos = pool.find((s) => s.title.trim().toLowerCase() === 'pedidos');
+  if (exactPedidos) return exactPedidos;
+
+  if (preferredTabTitle) {
+    const prefNorm = preferredTabTitle.trim().toLowerCase();
+    if (!EXCLUDED_PEDIDOS_TABS.has(prefNorm)) {
+      const prefMatch = pool.find((s) => s.title.trim().toLowerCase() === prefNorm);
+      if (prefMatch) return prefMatch;
+    }
+  }
+
+  const containsPedidos = pool.find((s) => {
+    const t = s.title.trim().toLowerCase();
+    return t.includes('pedido') && !EXCLUDED_PEDIDOS_TABS.has(t);
+  });
+  if (containsPedidos) return containsPedidos;
+
+  const firstOperational = pool.find(
+    (s) => !EXCLUDED_PEDIDOS_TABS.has(s.title.trim().toLowerCase())
+  );
+  return firstOperational || pool[0];
+}
+
+export async function resolvePedidosTarget(
+  accessToken: string,
+  preferredConfig?: SheetConfig | null
+): Promise<SheetConfig> {
+  // Prefer "Base de Datos Pedidos" when available, or verify preferredConfig via real metadata
+  const baseFile = await findSpreadsheetByName(accessToken, 'Base de Datos Pedidos');
+
+  if (preferredConfig?.spreadsheetId) {
+    try {
+      const prefMeta = await getSpreadsheetMetadata(accessToken, preferredConfig.spreadsheetId);
+      const isBaseBook =
+        !baseFile || prefMeta.spreadsheetId === baseFile.id;
+      if (isBaseBook) {
+        const chosenTab = pickPedidosTabFromMetadata(prefMeta, preferredConfig.sheetTitle);
+        if (chosenTab) {
+          return {
+            spreadsheetId: prefMeta.spreadsheetId,
+            spreadsheetTitle: prefMeta.title,
+            spreadsheetUrl: prefMeta.spreadsheetUrl,
+            sheetTitle: chosenTab.title,
+          };
+        }
+      }
+    } catch {
+      // Stale or inaccessible preferredConfig; fall back to Base de Datos Pedidos
+    }
+  }
+
+  const targetFile = baseFile || (await listUserSpreadsheets(accessToken))[0] || null;
+
+  if (!targetFile) {
+    throw new Error(
+      'No se encontró la hoja "Base de Datos Pedidos" en Google Drive.'
+    );
+  }
+
+  const meta = await getSpreadsheetMetadata(accessToken, targetFile.id);
+  const pedidosTab = pickPedidosTabFromMetadata(meta);
+
+  if (!pedidosTab) {
+    throw new Error(`El archivo "${meta.title}" no contiene pestañas legibles.`);
+  }
+
+  return {
+    spreadsheetId: meta.spreadsheetId,
+    spreadsheetTitle: meta.title,
+    spreadsheetUrl: meta.spreadsheetUrl,
+    sheetTitle: pedidosTab.title,
+  };
+}
+
+export async function fetchPedidosFromGoogleSheets(
+  accessToken: string,
+  preferredConfig?: SheetConfig | null
+): Promise<{
+  config: SheetConfig;
+  orders: Order[];
+}> {
+  const target = await resolvePedidosTarget(accessToken, preferredConfig);
+  const rows = await readSheetValues(
+    accessToken,
+    target.spreadsheetId,
+    target.sheetTitle
+  );
+  let orders = parseOrdersFromSheetRows(rows);
+
+  // If the selected tab has no recognizable order rows, inspect other GRID tabs in the same workbook
+  if (orders.length === 0) {
+    const meta = await getSpreadsheetMetadata(accessToken, target.spreadsheetId);
+    const candidateTabs = meta.sheets.filter(
+      (s) =>
+        s.sheetType !== 'OBJECT' &&
+        s.title !== target.sheetTitle &&
+        !EXCLUDED_PEDIDOS_TABS.has(s.title.trim().toLowerCase())
+    );
+    for (const tab of candidateTabs) {
+      try {
+        const tabRows = await readSheetValues(accessToken, target.spreadsheetId, tab.title);
+        const parsed = parseOrdersFromSheetRows(tabRows);
+        if (parsed.length > 0) {
+          orders = parsed;
+          return {
+            config: {
+              ...target,
+              sheetTitle: tab.title,
+            },
+            orders,
+          };
+        }
+      } catch {
+        // Skip unreadable tab
+      }
+    }
+  }
+
+  return { config: target, orders };
 }

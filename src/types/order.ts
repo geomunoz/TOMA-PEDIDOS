@@ -1,5 +1,5 @@
 export type DoughFlavor = 'Vainilla' | 'Chocolate' | 'Mixta' | 'Otra';
-export type CakeShape = 'Redondo' | 'Cuadrado' | 'Corazón' | 'Rectangular';
+export type CakeShape = 'Redondo' | 'Cuadrado' | 'Rectangular' | 'Pisos' | 'Corazón';
 
 export type OrderStatus = 
   | 'recibido'

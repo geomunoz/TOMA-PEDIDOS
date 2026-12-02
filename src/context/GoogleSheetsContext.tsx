@@ -15,6 +15,8 @@ import {
   appendOrderToSheet,
   createBakerySpreadsheet,
   fetchClientesDirectory,
+  fetchPedidosFromGoogleSheets,
+  resolvePedidosTarget,
   matchClienteByIdNumber,
   ClientDirectoryRecord,
   GoogleApiError,
@@ -59,6 +61,12 @@ interface GoogleSheetsContextValue {
   clientesSourceLabel: string | null;
   loadClientesDirectory: (force?: boolean) => Promise<ClientDirectoryRecord[]>;
   findClienteByIdNumber: (idNumber: string) => ClientDirectoryRecord | null;
+  pedidosFromSheets: Order[];
+  pedidosLoaded: boolean;
+  isLoadingPedidos: boolean;
+  pedidosError: string | null;
+  pedidosSourceLabel: string | null;
+  loadPedidosFromSheets: (force?: boolean) => Promise<Order[]>;
 }
 
 const GoogleSheetsContext = createContext<GoogleSheetsContextValue | null>(null);
@@ -88,6 +96,12 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [isLoadingClientes, setIsLoadingClientes] = useState<boolean>(false);
   const [clientesError, setClientesError] = useState<string | null>(null);
   const [clientesSourceLabel, setClientesSourceLabel] = useState<string | null>(null);
+
+  const [pedidosFromSheets, setPedidosFromSheets] = useState<Order[]>([]);
+  const [pedidosLoaded, setPedidosLoaded] = useState<boolean>(false);
+  const [isLoadingPedidos, setIsLoadingPedidos] = useState<boolean>(false);
+  const [pedidosError, setPedidosError] = useState<string | null>(null);
+  const [pedidosSourceLabel, setPedidosSourceLabel] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = initAuth(
@@ -154,6 +168,10 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setClientesLoaded(false);
     setClientesError(null);
     setClientesSourceLabel(null);
+    setPedidosFromSheets([]);
+    setPedidosLoaded(false);
+    setPedidosError(null);
+    setPedidosSourceLabel(null);
   }, []);
 
   const loadClientesDirectory = useCallback(
@@ -201,6 +219,41 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setSheetConfig(config);
     saveSheetConfig(config);
   }, []);
+
+  const loadPedidosFromSheets = useCallback(
+    async (force = false): Promise<Order[]> => {
+      if (pedidosLoaded && !force) {
+        return pedidosFromSheets;
+      }
+      const token = await getAccessToken();
+      if (!token) {
+        return [];
+      }
+      setIsLoadingPedidos(true);
+      setPedidosError(null);
+      try {
+        const result = await fetchPedidosFromGoogleSheets(token, sheetConfig);
+        setPedidosFromSheets(result.orders);
+        setPedidosLoaded(true);
+        setPedidosSourceLabel(`${result.config.spreadsheetTitle} · ${result.config.sheetTitle}`);
+        if (
+          !sheetConfig ||
+          sheetConfig.spreadsheetId !== result.config.spreadsheetId ||
+          sheetConfig.sheetTitle !== result.config.sheetTitle
+        ) {
+          updateSheetConfig(result.config);
+        }
+        return result.orders;
+      } catch (err: unknown) {
+        const msg = handleApiError(err);
+        setPedidosError(msg);
+        return [];
+      } finally {
+        setIsLoadingPedidos(false);
+      }
+    },
+    [pedidosLoaded, pedidosFromSheets, sheetConfig, updateSheetConfig, handleApiError]
+  );
 
   const requestCustomConfirmation = useCallback((action: ConfirmActionState) => {
     setConfirmState(action);
@@ -273,15 +326,15 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const requestAppendOrder = useCallback(
     (order: Order, onSuccess?: () => void) => {
-      if (!sheetConfig) {
-        setSyncError('Primero selecciona o crea una hoja de Google Sheets en la pestaña Google Sheets.');
-        return;
-      }
+      const targetDesc = sheetConfig
+        ? `${sheetConfig.spreadsheetTitle} · Pestaña: ${sheetConfig.sheetTitle}`
+        : 'Base de Datos Pedidos · Pestaña: Pedidos';
+      const tabLabel = sheetConfig?.sheetTitle || 'Pedidos';
 
       setConfirmState({
         title: 'Agregar Nota de Pedido a Google Sheets',
-        description: `Se añadirá una nueva fila con la Nota de Pedido Nº ${order.orderNumber} (${order.customer.name}) al final de la pestaña "${sheetConfig.sheetTitle}".`,
-        targetDetail: `${sheetConfig.spreadsheetTitle} · Pestaña: ${sheetConfig.sheetTitle}`,
+        description: `Se añadirá una nueva fila con la Nota de Pedido Nº ${order.orderNumber} (${order.customer.name}) al final de la pestaña "${tabLabel}".`,
+        targetDetail: targetDesc,
         confirmLabel: 'Confirmar y Enviar Pedido',
         onConfirm: async () => {
           const token = await getAccessToken();
@@ -289,20 +342,25 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             setNeedsAuth(true);
             throw new Error('Debes iniciar sesión con Google primero.');
           }
+          const resolved = await resolvePedidosTarget(token, sheetConfig);
+          if (!sheetConfig) {
+            updateSheetConfig(resolved);
+          }
           await appendOrderToSheet(
             token,
-            sheetConfig.spreadsheetId,
-            sheetConfig.sheetTitle,
+            resolved.spreadsheetId,
+            resolved.sheetTitle,
             order
           );
+          setPedidosLoaded(false);
           setSyncStatusMessage(
-            `Nota Nº ${order.orderNumber} agregada a "${sheetConfig.spreadsheetTitle}" (${sheetConfig.sheetTitle}).`
+            `Nota Nº ${order.orderNumber} agregada a "${resolved.spreadsheetTitle}" (${resolved.sheetTitle}).`
           );
           if (onSuccess) onSuccess();
         },
       });
     },
-    [sheetConfig]
+    [sheetConfig, updateSheetConfig]
   );
 
   const executeConfirmedAction = async () => {
@@ -348,13 +406,19 @@ export const GoogleSheetsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         clientesSourceLabel,
         loadClientesDirectory,
         findClienteByIdNumber,
+        pedidosFromSheets,
+        pedidosLoaded,
+        isLoadingPedidos,
+        pedidosError,
+        pedidosSourceLabel,
+        loadPedidosFromSheets,
       }}
     >
       {children}
 
       {/* Mandatory Explicit User Confirmation Modal for Workspace Mutations */}
       {confirmState && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1f1e1c]/55 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1f1e1c]/55 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl max-w-md w-full border border-[#e3e0d8] shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-[#ece9e2] pb-3">
               <div className="flex items-center gap-2.5">

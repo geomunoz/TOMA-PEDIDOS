@@ -50,8 +50,9 @@ export const DOUGH_FLAVORS: { id: DoughFlavor; name: string; pricePerPortion: nu
 export const CAKE_SHAPES: { id: CakeShape; name: string }[] = [
   { id: 'Redondo', name: 'Redondo' },
   { id: 'Cuadrado', name: 'Cuadrado' },
-  { id: 'Corazón', name: 'Corazón' },
   { id: 'Rectangular', name: 'Rectangular' },
+  { id: 'Pisos', name: 'Pisos' },
+  { id: 'Corazón', name: 'Corazón' },
 ];
 
 // Specific fillings requested: Manjar, Gelatina, Durazno, CREMA MOCCA, Otros especifique

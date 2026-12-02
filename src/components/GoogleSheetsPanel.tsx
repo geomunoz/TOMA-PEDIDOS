@@ -93,10 +93,12 @@ export const GoogleSheetsPanel: React.FC<GoogleSheetsPanelProps> = ({
         const meta = await getSpreadsheetMetadata(token, spreadsheetId);
         setActiveMetadata(meta);
 
+        const gridTabs = meta.sheets.filter((s) => s.sheetType !== 'OBJECT');
+        const selectableTabs = gridTabs.length > 0 ? gridTabs : meta.sheets;
         const chosenTab =
-          (preferredTab && meta.sheets.some((s) => s.title === preferredTab)
+          (preferredTab && selectableTabs.some((s) => s.title === preferredTab)
             ? preferredTab
-            : meta.sheets[0]?.title) || '';
+            : selectableTabs[0]?.title) || '';
 
         if (chosenTab) {
           updateSheetConfig({
