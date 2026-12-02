@@ -6,12 +6,21 @@ import { OfficialReceipt } from './components/OfficialReceipt';
 import { AdminPanel } from './components/AdminPanel';
 import { SecurityModal } from './components/SecurityModal';
 import { NotificationDrawer } from './components/NotificationDrawer';
+import { GoogleSheetsPanel } from './components/GoogleSheetsPanel';
+import { LoginScreen } from './components/LoginScreen';
+import { GoogleSheetsProvider } from './context/GoogleSheetsContext';
+import {
+  SessionUser,
+  getStoredSession,
+  clearStoredSession
+} from './services/sessionAuth';
 import { BakeryLogo } from './components/BakeryLogo';
 import { Order, OrderStatus, NotificationItem } from './types/order';
 import { INITIAL_ORDERS, BAKERY_INFO, STATUS_LABELS } from './data/constants';
-import { Sparkles, MessageCircle, ShieldCheck } from 'lucide-react';
+import { MessageCircle, ShieldCheck } from 'lucide-react';
 
 export default function App() {
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(() => getStoredSession());
   const [orders, setOrders] = useState<Order[]>(() => {
     const saved = localStorage.getItem('vina_dulce_orders');
     if (saved) {
@@ -24,8 +33,8 @@ export default function App() {
     return INITIAL_ORDERS;
   });
 
-  // Tracking tab eliminated: activeTab is 'builder' | 'receipt' | 'admin'
-  const [activeTab, setActiveTab] = useState<'builder' | 'receipt' | 'admin'>('builder');
+  // Active tab state
+  const [activeTab, setActiveTab] = useState<'builder' | 'receipt' | 'admin' | 'sheets'>('builder');
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<Order>(orders[0]);
 
   const [isSecurityModalOpen, setIsSecurityModalOpen] = useState<boolean>(false);
@@ -132,17 +141,55 @@ export default function App() {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
 
+  // Handler when importing orders from Google Sheets
+  const handleImportOrdersFromSheets = (imported: Order[]) => {
+    setOrders(prev => {
+      const existingByNum = new Map(prev.map(o => [o.orderNumber, o]));
+      for (const imp of imported) {
+        existingByNum.set(imp.orderNumber, imp);
+      }
+      return Array.from(existingByNum.values());
+    });
+  };
+
+  const handleLoginSuccess = (user: SessionUser) => {
+    setSessionUser(user);
+    setActiveTab('builder');
+  };
+
+  const handleLogout = () => {
+    clearStoredSession();
+    setSessionUser(null);
+    setActiveTab('builder');
+    setIsNotificationDrawerOpen(false);
+    setIsSecurityModalOpen(false);
+  };
+
   const unreadCount = notifications.filter(n => !n.read).length;
 
+  if (!sessionUser) {
+    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  const isAdmin = sessionUser.rol === 'admin';
+  const currentTab = isAdmin ? activeTab : 'builder';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f5f1] text-[#1f1e1c] selection:bg-[#f5eef0] selection:text-[#6d3b47]">
+    <GoogleSheetsProvider>
+      <div className="min-h-screen flex flex-col bg-[#f6f5f1] text-[#1f1e1c] selection:bg-[#f5eef0] selection:text-[#6d3b47]">
       {/* Top Bar */}
       <Header
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        activeTab={currentTab}
+        onSelectTab={(tab) => {
+          if (isAdmin || tab === 'builder') {
+            setActiveTab(tab);
+          }
+        }}
         unreadNotificationsCount={unreadCount}
-        onOpenNotifications={() => setIsNotificationDrawerOpen(true)}
-        onOpenSecurity={() => setIsSecurityModalOpen(true)}
+        onOpenNotifications={() => isAdmin && setIsNotificationDrawerOpen(true)}
+        onOpenSecurity={() => isAdmin && setIsSecurityModalOpen(true)}
+        currentUser={sessionUser}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Area */}
@@ -183,50 +230,73 @@ export default function App() {
         </div>
 
         {/* Tab view routing */}
-        {activeTab === 'builder' && (
+        {currentTab === 'builder' && (
           <CakeBuilder
             onOrderCreated={handleOrderCreated}
             onViewReceipt={handleViewReceipt}
+            currentUserName={sessionUser.nombre}
+            canViewReceiptTab={isAdmin}
           />
         )}
 
-        {activeTab === 'receipt' && (
+        {isAdmin && currentTab === 'receipt' && (
           <OfficialReceipt
             order={selectedReceiptOrder}
+            onOpenSheetsTab={() => setActiveTab('sheets')}
           />
         )}
 
-        {activeTab === 'admin' && (
+        {isAdmin && currentTab === 'admin' && (
           <AdminPanel
             orders={orders}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onViewReceipt={handleViewReceipt}
+            onOpenSheetsTab={() => setActiveTab('sheets')}
+          />
+        )}
+
+        {isAdmin && currentTab === 'sheets' && (
+          <GoogleSheetsPanel
+            orders={orders}
+            onImportOrders={handleImportOrdersFromSheets}
           />
         )}
       </main>
 
-      {/* Mobile Ergonomic Bottom Tab Bar */}
-      <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
-
-      {/* Real-time Notification Drawer */}
-      <NotificationDrawer
-        isOpen={isNotificationDrawerOpen}
-        onClose={() => setIsNotificationDrawerOpen(false)}
-        notifications={notifications}
-        onMarkAllAsRead={handleMarkAllNotificationsAsRead}
-        onSelectNotification={(orderNumber) => {
-          const match = orders.find(o => o.orderNumber === orderNumber);
-          if (match) {
-            handleViewReceipt(match);
+      {/* Mobile Ergonomic Bottom Tab Bar (Admin only) */}
+      <MobileBottomNav
+        activeTab={currentTab}
+        onSelectTab={(tab) => {
+          if (isAdmin || tab === 'builder') {
+            setActiveTab(tab);
           }
         }}
+        userRole={sessionUser.rol}
       />
 
-      {/* Security & Confidentiality Modal */}
-      <SecurityModal
-        isOpen={isSecurityModalOpen}
-        onClose={() => setIsSecurityModalOpen(false)}
-      />
+      {/* Real-time Notification Drawer (Admin only) */}
+      {isAdmin && (
+        <NotificationDrawer
+          isOpen={isNotificationDrawerOpen}
+          onClose={() => setIsNotificationDrawerOpen(false)}
+          notifications={notifications}
+          onMarkAllAsRead={handleMarkAllNotificationsAsRead}
+          onSelectNotification={(orderNumber) => {
+            const match = orders.find(o => o.orderNumber === orderNumber);
+            if (match) {
+              handleViewReceipt(match);
+            }
+          }}
+        />
+      )}
+
+      {/* Security & Confidentiality Modal (Admin only) */}
+      {isAdmin && (
+        <SecurityModal
+          isOpen={isSecurityModalOpen}
+          onClose={() => setIsSecurityModalOpen(false)}
+        />
+      )}
 
       {/* Footer */}
       <footer className="no-print mt-auto border-t border-[#e3e0d8] bg-white py-6 text-xs text-[#57534e]">
@@ -238,14 +308,18 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 text-xs text-[#57534e]">
-            <button
-              onClick={() => setIsSecurityModalOpen(true)}
-              className="hover:text-[#6d3b47] transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#3a6b5c]" />
-              <span>Cifrado E2EE & Datos Seguros</span>
-            </button>
-            <span aria-hidden="true">·</span>
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => setIsSecurityModalOpen(true)}
+                  className="hover:text-[#6d3b47] transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#3a6b5c]" />
+                  <span>Cifrado E2EE & Datos Seguros</span>
+                </button>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
             <span>Políticas de Anticipo ($5.00)</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">0995639050</span>
@@ -253,5 +327,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </GoogleSheetsProvider>
   );
 }

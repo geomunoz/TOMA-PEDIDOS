@@ -1,4 +1,4 @@
-import React, { useState, useId } from 'react';
+import React, { useState, useId, useEffect } from 'react';
 import { DoughFlavor, CakeShape, Order, PaymentMethod } from '../types/order';
 import {
   BAKERY_INFO,
@@ -17,36 +17,44 @@ import {
   ShieldCheck,
   Calendar,
   Clock,
-  MapPin,
   Phone,
   User,
   CreditCard,
-  QrCode,
   Check,
   ChevronRight,
   AlertTriangle,
   FileText,
   MessageCircle,
-  CheckCircle2,
   Send,
   X,
   Store,
   Receipt,
   ClipboardCheck,
   Printer,
-  Settings2
+  Settings2,
+  RefreshCw,
+  FileSpreadsheet
 } from 'lucide-react';
 import { openCustomerWhatsAppReceipt } from '../utils/whatsapp';
 import { printThermalViaBrowser } from '../utils/posPrinter';
 import { BakeryLogo } from './BakeryLogo';
 import { PosPrinterModal } from './PosPrinterModal';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import { useGoogleSheets } from '../context/GoogleSheetsContext';
 
 interface CakeBuilderProps {
   onOrderCreated: (newOrder: Order) => void;
   onViewReceipt: (order: Order) => void;
+  currentUserName?: string;
+  canViewReceiptTab?: boolean;
 }
 
-export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onViewReceipt }) => {
+export const CakeBuilder: React.FC<CakeBuilderProps> = ({
+  onOrderCreated,
+  onViewReceipt,
+  currentUserName,
+  canViewReceiptTab = true
+}) => {
   const occasionSelectId = useId();
   const cakeCountSelectId = useId();
   const deliveryTimeInputId = useId();
@@ -94,11 +102,47 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
   const [cakeMessage, setCakeMessage] = useState<string>('¡Feliz Día!');
 
   // Customer info
-  const [customerName, setCustomerName] = useState<string>('');
   const [customerIdNumber, setCustomerIdNumber] = useState<string>('');
+  const [customerName, setCustomerName] = useState<string>('');
   const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [matchedClientInfo, setMatchedClientInfo] = useState<{
+    idNumber: string;
+    name: string;
+  } | null>(null);
   // Modalidad de entrega: Solo retiro en tienda
   const deliveryType: 'pickup' = 'pickup';
+
+  const {
+    needsAuth,
+    isLoggingIn,
+    authError,
+    handleLogin: handleGoogleLogin,
+    clientesDirectory,
+    clientesLoaded,
+    isLoadingClientes,
+    clientesError,
+    clientesSourceLabel,
+    loadClientesDirectory,
+    findClienteByIdNumber,
+  } = useGoogleSheets();
+
+  useEffect(() => {
+    if (!customerIdNumber.trim()) {
+      setMatchedClientInfo(null);
+      return;
+    }
+    const matched = findClienteByIdNumber(customerIdNumber);
+    if (matched) {
+      if (matched.name) setCustomerName(matched.name);
+      if (matched.phone) setCustomerPhone(matched.phone);
+      setMatchedClientInfo({
+        idNumber: matched.idNumber,
+        name: matched.name,
+      });
+    } else {
+      setMatchedClientInfo(null);
+    }
+  }, [customerIdNumber, clientesDirectory, findClienteByIdNumber]);
 
   // Dates
   const tomorrow = new Date();
@@ -270,7 +314,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             status: 'recibido',
             timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
             comment: 'Nota de pedido generada digitalmente con formato oficial La Viña Dulce.',
-            updatedBy: 'App Móvil'
+            updatedBy: currentUserName || 'App Móvil'
           },
           {
             status: 'anticipo_confirmado',
@@ -281,6 +325,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
         ],
         createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
         updatedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        vendedor: currentUserName || undefined,
         notes: `Pedido recibido vía App Móvil. Pasteles: ${cakeCount}, Porciones totales: ${portions}. Masa ${dough === 'Otra' ? (customDoughText || 'Otra') : dough}, Moldes: ${formattedMolds}. Tx: ${paymentReference.trim()}.`
       };
 
@@ -813,9 +858,94 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* 1. Primero: RUC o Cédula de Identificación con búsqueda automática en Base de Datos Pedidos -> Clientes (Columna A) */}
+            <div className="md:col-span-2 space-y-2.5 p-4 bg-[#faf8f5] rounded-xl border border-[#e3e0d8]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={customerIdNumberInputId} className="block text-xs font-bold uppercase tracking-wider text-[#1f1e1c]">
+                  RUC / C.I. (Identificación)
+                </label>
+
+                {!needsAuth ? (
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2d5649]">
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#3a6b5c]" />
+                      {isLoadingClientes
+                        ? 'Cargando hoja Clientes...'
+                        : clientesLoaded
+                          ? `${clientesSourceLabel || 'Base de Datos Pedidos · Clientes'} (${clientesDirectory.length})`
+                          : 'Google Sheets conectado'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isLoadingClientes}
+                      onClick={() => loadClientesDirectory(true)}
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#44403c] bg-white hover:bg-[#efece6] border border-[#d6d1c7] rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                      title="Actualizar clientes desde Google Sheets"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isLoadingClientes ? 'animate-spin' : ''}`} />
+                      <span>Actualizar</span>
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-[#57534e]">
+                    Búsqueda automática en Base de Datos Pedidos (hoja Clientes)
+                  </span>
+                )}
+              </div>
+
+              <div className="relative">
+                <input
+                  id={customerIdNumberInputId}
+                  type="text"
+                  value={customerIdNumber}
+                  onChange={(e) => setCustomerIdNumber(e.target.value)}
+                  placeholder="Ingresa el RUC o Cédula de Identificación (Ej: 1104829102)"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-mono font-semibold text-[#1f1e1c]"
+                />
+                <CreditCard className="w-4 h-4 text-[#78716c] absolute left-3 top-3" />
+              </div>
+
+              {matchedClientInfo && (
+                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-[#eef5f2] border border-[#c8ded6] text-xs text-[#2d5649]">
+                  <Check className="w-4 h-4 text-[#3a6b5c] shrink-0 stroke-[2.5]" />
+                  <span>
+                    Cliente encontrado en <strong>Clientes</strong>: <strong>{matchedClientInfo.name || 'Registrado'}</strong>. Nombre y Teléfono cargados automáticamente.
+                  </span>
+                </div>
+              )}
+
+              {needsAuth && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-[#e3e0d8]">
+                  <div className="text-[11px] text-[#57534e] leading-snug">
+                    Conecta tu cuenta de Google para autocompletar Nombre y Teléfono al ingresar la cédula o RUC desde <strong>Base de Datos Pedidos</strong>.
+                    {authError && (
+                      <span className="block text-rose-700 font-medium mt-0.5">{authError}</span>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    <GoogleSignInButton onClick={handleGoogleLogin} isLoading={isLoggingIn} />
+                  </div>
+                </div>
+              )}
+
+              {!needsAuth && clientesError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#fef2f2] border border-[#fecaca] text-xs text-[#991b1b]">
+                  <span>{clientesError}</span>
+                  <button
+                    type="button"
+                    onClick={() => loadClientesDirectory(true)}
+                    className="px-2.5 py-1 bg-white border border-[#fca5a5] rounded-md text-[11px] font-semibold hover:bg-[#fff5f5] cursor-pointer"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Nombre y Apellido */}
             <div className="space-y-2">
               <label htmlFor={customerNameInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
-                Sr. (es) - Nombre Completo *
+                Sr. (es) - Nombre y Apellido *
               </label>
               <div className="relative">
                 <input
@@ -831,20 +961,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor={customerIdNumberInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
-                RUC / C.I. (Identificación)
-              </label>
-              <input
-                id={customerIdNumberInputId}
-                type="text"
-                value={customerIdNumber}
-                onChange={(e) => setCustomerIdNumber(e.target.value)}
-                placeholder="Ej: 1104829102"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-mono"
-              />
-            </div>
-
+            {/* 3. Teléfono */}
             <div className="space-y-2">
               <label htmlFor={customerPhoneInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Teléfono / WhatsApp de Contacto *
@@ -863,8 +980,8 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               </div>
             </div>
 
-            {/* Modalidad de Entrega: Solo retiro en tienda */}
-            <div className="space-y-2">
+            {/* 4. Modalidad de Entrega: Solo retiro en tienda */}
+            <div className="md:col-span-2 space-y-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Modalidad de Entrega
               </label>
@@ -1191,11 +1308,13 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             <button
               type="button"
               onClick={() => {
-                onViewReceipt(completedOrderModal);
+                if (canViewReceiptTab) {
+                  onViewReceipt(completedOrderModal);
+                }
                 setCompletedOrderModal(null);
               }}
               className="absolute top-4 right-4 p-1.5 rounded-full text-[#78716c] hover:text-[#1f1e1c] hover:bg-[#f6f5f1] transition-colors cursor-pointer"
-              title="Cerrar y ver nota de pedido"
+              title={canViewReceiptTab ? 'Cerrar y ver nota de pedido' : 'Cerrar'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -1262,7 +1381,9 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     }
                   };
                   openCustomerWhatsAppReceipt(finalOrder);
-                  onViewReceipt(finalOrder);
+                  if (canViewReceiptTab) {
+                    onViewReceipt(finalOrder);
+                  }
                   setCompletedOrderModal(null);
                 }}
                 className="w-full py-3.5 px-4 bg-[#3a6b5c] hover:bg-[#2d5649] active:scale-[0.98] text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
@@ -1302,17 +1423,27 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onViewReceipt(completedOrderModal);
-                  setCompletedOrderModal(null);
-                }}
-                className="w-full py-2.5 px-4 bg-[#f6f5f1] hover:bg-[#efece6] text-[#44403c] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-[#78716c]" />
-                <span>Ver Nota de Pedido Oficial (Talón Físico A4)</span>
-              </button>
+              {canViewReceiptTab ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onViewReceipt(completedOrderModal);
+                    setCompletedOrderModal(null);
+                  }}
+                  className="w-full py-2.5 px-4 bg-[#f6f5f1] hover:bg-[#efece6] text-[#44403c] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 text-[#78716c]" />
+                  <span>Ver Nota de Pedido Oficial (Talón Físico A4)</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCompletedOrderModal(null)}
+                  className="w-full py-2.5 px-4 bg-[#f6f5f1] hover:bg-[#efece6] text-[#44403c] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Cerrar y Registrar Otro Pedido</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

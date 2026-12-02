@@ -1,21 +1,32 @@
 import React from 'react';
-import { Cake, FileText, LayoutDashboard } from 'lucide-react';
+import { Cake, FileText, LayoutDashboard, FileSpreadsheet } from 'lucide-react';
+import { UserRole } from '../services/sessionAuth';
 
 interface MobileBottomNavProps {
-  activeTab: 'builder' | 'receipt' | 'admin';
-  onSelectTab: (tab: 'builder' | 'receipt' | 'admin') => void;
+  activeTab: 'builder' | 'receipt' | 'admin' | 'sheets';
+  onSelectTab: (tab: 'builder' | 'receipt' | 'admin' | 'sheets') => void;
+  userRole: UserRole;
 }
 
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, onSelectTab }) => {
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  activeTab,
+  onSelectTab,
+  userRole
+}) => {
+  if (userRole !== 'admin') {
+    return null;
+  }
+
   const tabs = [
     { id: 'builder' as const, label: 'Personalizar', icon: Cake, activeColor: 'text-[#6d3b47]' },
     { id: 'receipt' as const, label: 'Nota Pedido', icon: FileText, activeColor: 'text-[#6d3b47]' },
     { id: 'admin' as const, label: 'Panel Taller', icon: LayoutDashboard, activeColor: 'text-[#3a6b5c]' },
+    { id: 'sheets' as const, label: 'Sheets', icon: FileSpreadsheet, activeColor: 'text-[#3a6b5c]' },
   ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#e3e0d8] md:hidden no-print">
-      <div className="grid grid-cols-3 items-center h-16 max-w-md mx-auto px-2">
+      <div className="grid grid-cols-4 items-center h-16 max-w-md mx-auto px-2">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;

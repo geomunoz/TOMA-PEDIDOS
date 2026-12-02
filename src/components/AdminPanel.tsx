@@ -10,7 +10,9 @@ import {
   Upload,
   RotateCcw,
   Image as ImageIcon,
-  CheckCircle2
+  CheckCircle2,
+  FileSpreadsheet,
+  UploadCloud
 } from 'lucide-react';
 import { playNotificationDing } from '../utils/audio';
 import { openCustomerWhatsAppReceipt } from '../utils/whatsapp';
@@ -21,18 +23,23 @@ import {
   getCustomBakeryLogo
 } from './BakeryLogo';
 import { PosPrinterModal } from './PosPrinterModal';
+import { useGoogleSheets } from '../context/GoogleSheetsContext';
 
 interface AdminPanelProps {
   orders: Order[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, comment: string) => void;
   onViewReceipt: (order: Order) => void;
+  onOpenSheetsTab?: () => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   orders,
   onUpdateOrderStatus,
-  onViewReceipt
+  onViewReceipt,
+  onOpenSheetsTab
 }) => {
+  const { needsAuth, sheetConfig, isSyncing, requestSyncAllOrders, syncStatusMessage } =
+    useGoogleSheets();
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedPosOrder, setSelectedPosOrder] = useState<Order | null>(null);
@@ -220,6 +227,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <span>{logoStatusMessage}</span>
           </div>
         )}
+
+        {/* Google Sheets Sync Strip */}
+        <div className="mt-4 pt-4 border-t border-[#ece9e2] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-[#44403c]">
+            <div className="w-8 h-8 rounded-lg bg-[#eef5f2] border border-[#c8ded6] flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-4 h-4 text-[#3a6b5c]" />
+            </div>
+            <div>
+              <span className="font-semibold text-[#1f1e1c] block">
+                Respaldo en Google Sheets
+              </span>
+              <span className="text-[11px] text-[#57534e]">
+                {needsAuth
+                  ? 'Inicia sesión con Google para sincronizar tus notas de pedido.'
+                  : sheetConfig
+                  ? `Hoja vinculada: ${sheetConfig.spreadsheetTitle} (${sheetConfig.sheetTitle})`
+                  : 'Conecta o crea una hoja de cálculo para respaldar los pedidos.'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {!needsAuth && sheetConfig && (
+              <button
+                type="button"
+                disabled={isSyncing}
+                onClick={() => requestSyncAllOrders(orders)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#3a6b5c] hover:bg-[#2d5649] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Sincronizar {orders.length} Pedidos</span>
+              </button>
+            )}
+            {onOpenSheetsTab && (
+              <button
+                type="button"
+                onClick={onOpenSheetsTab}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2d5649] bg-[#eef5f2] hover:bg-[#dfeee8] border border-[#c8ded6] rounded-lg transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>{needsAuth || !sheetConfig ? 'Conectar Google Sheets' : 'Abrir Google Sheets'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {syncStatusMessage && (
+          <div className="mt-3 px-3 py-2 bg-[#eef5f2] border border-[#c8ded6] rounded-lg flex items-center gap-2 text-xs text-[#2d5649] font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{syncStatusMessage}</span>
+          </div>
+        )}
       </div>
 
       {/* Filter and search bar */}
@@ -297,6 +356,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <span className="text-xs font-normal text-[#57534e] font-mono">
                         ({order.customer.phone})
                       </span>
+                      {order.vendedor && (
+                        <span className="text-[11px] font-medium text-[#3a6b5c] bg-[#eef5f2] border border-[#c8ded6] px-2 py-0.5 rounded">
+                          Vendedor: {order.vendedor}
+                        </span>
+                      )}
                     </h4>
                   </div>
 

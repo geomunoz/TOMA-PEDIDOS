@@ -76,6 +76,7 @@ export interface Order {
   statusHistory: StatusLog[];
   createdAt: string;
   updatedAt: string;
+  vendedor?: string;
   notes?: string;
 }
 
