@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Order, OrderStatus } from '../types/order';
 import { STATUS_LABELS } from '../data/constants';
 import {
@@ -6,12 +6,20 @@ import {
   Search,
   ChevronRight,
   MessageCircle,
-  Eye,
-  Printer
+  Printer,
+  Upload,
+  RotateCcw,
+  Image as ImageIcon,
+  CheckCircle2
 } from 'lucide-react';
 import { playNotificationDing } from '../utils/audio';
 import { openCustomerWhatsAppReceipt } from '../utils/whatsapp';
-import { BakeryLogo } from './BakeryLogo';
+import {
+  BakeryLogo,
+  saveCustomBakeryLogo,
+  clearCustomBakeryLogo,
+  getCustomBakeryLogo
+} from './BakeryLogo';
 import { PosPrinterModal } from './PosPrinterModal';
 
 interface AdminPanelProps {
@@ -29,13 +37,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedPosOrder, setSelectedPosOrder] = useState<Order | null>(null);
   const [isPosModalOpen, setIsPosModalOpen] = useState<boolean>(false);
+  const [hasCustomLogo, setHasCustomLogo] = useState<boolean>(() => Boolean(getCustomBakeryLogo()));
+  const [logoStatusMessage, setLogoStatusMessage] = useState<string | null>(null);
+  const logoFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        saveCustomBakeryLogo(reader.result);
+        setHasCustomLogo(true);
+        setLogoStatusMessage('Logo original aplicado en toda la aplicación y notas de pedido.');
+        setTimeout(() => setLogoStatusMessage(null), 4000);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleRestoreOriginalEmblem = () => {
+    clearCustomBakeryLogo();
+    setHasCustomLogo(false);
+    setLogoStatusMessage('Se restauró el emblema original VD de La Viña Dulce.');
+    setTimeout(() => setLogoStatusMessage(null), 4000);
+  };
 
   // Financial and status aggregations
   const totalOrders = orders.length;
   const inProduction = orders.filter(o => o.status === 'en_horneado' || o.status === 'en_decoracion').length;
   const readyForPickup = orders.filter(o => o.status === 'listo_despacho').length;
-  const totalRevenue = orders.reduce((acc, o) => acc + o.financials.totalValue, 0);
-  const totalDeposits = orders.reduce((acc, o) => acc + o.financials.depositPaid, 0);
   const totalBalanceDue = orders.reduce((acc, o) => acc + o.financials.balanceDue, 0);
 
   // Filtering
@@ -85,58 +118,112 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header and summary metrics in pastel theme */}
-      <div className="bg-gradient-to-r from-pink-50 via-white to-sky-50 rounded-2xl border border-pink-200/80 p-6 md:p-8 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-pink-100 pb-5">
-          <div className="flex items-center gap-3">
+      {/* Header and summary metrics */}
+      <div className="bg-white rounded-2xl border border-[#e3e0d8] p-6 md:p-8 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ece9e2] pb-5">
+          <div className="flex items-center gap-3.5">
             <BakeryLogo variant="horizontal" size="md" showSubtitle={false} showTomaPedidos={true} />
             <div>
-              <span className="text-xs font-bold tracking-wider text-[#f45b96] bg-pink-100/80 px-2.5 py-0.5 rounded-full uppercase border border-pink-200">
+              <span className="text-[11px] font-bold tracking-wider text-[#6d3b47] bg-[#f5eef0] px-2.5 py-0.5 rounded uppercase border border-[#e2cfd4]">
                 Taller & Mostrador Loja
               </span>
-              <h2 className="font-serif-title text-2xl font-bold text-slate-800 mt-1">
+              <h2 className="font-serif-title text-2xl font-bold text-[#1f1e1c] mt-1">
                 Panel Administrativo de Pedidos
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              <p className="text-xs sm:text-sm text-[#57534e] mt-0.5">
                 Gestión de notas de pedido, avance de producción en pastelería y registro de cobros.
               </p>
             </div>
           </div>
-          <div className="text-right text-xs text-slate-500 font-mono bg-white px-3 py-1.5 rounded-lg border border-pink-100">
+          <div className="text-right text-xs text-[#57534e] font-mono bg-[#faf8f5] px-3 py-1.5 rounded-lg border border-[#e3e0d8]">
             {new Date().toLocaleDateString('es-EC', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
         </div>
 
-        {/* 4-KPI Metric Row with pastel accents */}
+        {/* 4-KPI Metric Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div className="bg-white p-4 rounded-xl border border-pink-100 shadow-xs">
-            <span className="text-[11px] font-bold uppercase text-slate-500 block">Total Notas Activas</span>
-            <span className="text-2xl font-bold font-mono text-slate-900 block mt-1">{totalOrders}</span>
-            <span className="text-[10px] text-pink-600 font-medium">Registradas en sistema</span>
+          <div className="bg-[#faf8f5] p-4 rounded-xl border border-[#e3e0d8]">
+            <span className="text-[11px] font-bold uppercase text-[#57534e] block">Total Notas Activas</span>
+            <span className="text-2xl font-bold font-mono text-[#1f1e1c] block mt-1">{totalOrders}</span>
+            <span className="text-[11px] text-[#6d3b47] font-medium">Registradas en sistema</span>
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-pink-100 shadow-xs">
-            <span className="text-[11px] font-bold uppercase text-slate-500 block">En Producción Taller</span>
-            <span className="text-2xl font-bold font-mono text-pink-600 block mt-1">{inProduction}</span>
-            <span className="text-[10px] text-slate-500">Horneando o decorando</span>
+          <div className="bg-[#faf8f5] p-4 rounded-xl border border-[#e3e0d8]">
+            <span className="text-[11px] font-bold uppercase text-[#57534e] block">En Producción Taller</span>
+            <span className="text-2xl font-bold font-mono text-[#6d3b47] block mt-1">{inProduction}</span>
+            <span className="text-[11px] text-[#57534e]">Horneando o decorando</span>
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-sky-100 shadow-xs">
-            <span className="text-[11px] font-bold uppercase text-slate-500 block">Listos para Entrega</span>
-            <span className="text-2xl font-bold font-mono text-sky-600 block mt-1">{readyForPickup}</span>
-            <span className="text-[10px] text-slate-500">En vitrina refrigerada</span>
+          <div className="bg-[#faf8f5] p-4 rounded-xl border border-[#e3e0d8]">
+            <span className="text-[11px] font-bold uppercase text-[#57534e] block">Listos para Entrega</span>
+            <span className="text-2xl font-bold font-mono text-[#3a6b5c] block mt-1">{readyForPickup}</span>
+            <span className="text-[11px] text-[#57534e]">En vitrina refrigerada</span>
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-pink-100 shadow-xs">
-            <span className="text-[11px] font-bold uppercase text-slate-500 block">Saldos por Cobrar</span>
-            <span className="text-2xl font-bold font-mono text-slate-900 block mt-1">${totalBalanceDue.toFixed(2)}</span>
-            <span className="text-[10px] text-slate-500">A liquidar al retirar</span>
+          <div className="bg-[#faf8f5] p-4 rounded-xl border border-[#e3e0d8]">
+            <span className="text-[11px] font-bold uppercase text-[#57534e] block">Saldos por Cobrar</span>
+            <span className="text-2xl font-bold font-mono text-[#1f1e1c] block mt-1">${totalBalanceDue.toFixed(2)}</span>
+            <span className="text-[11px] text-[#57534e]">A liquidar al retirar</span>
           </div>
         </div>
+
+        {/* Original Logo Upload / Restore Strip */}
+        <div className="mt-5 pt-4 border-t border-[#ece9e2] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-[#44403c]">
+            <div className="w-8 h-8 rounded-lg bg-[#faf8f5] border border-[#e3e0d8] flex items-center justify-center shrink-0">
+              <ImageIcon className="w-4 h-4 text-[#6d3b47]" />
+            </div>
+            <div>
+              <span className="font-semibold text-[#1f1e1c] block">
+                Logo Original de la Pastelería
+              </span>
+              <span className="text-[11px] text-[#57534e]">
+                {hasCustomLogo
+                  ? 'Mostrando imagen personalizada cargada desde este equipo.'
+                  : 'Mostrando el emblema original VD. Puedes cargar tu archivo PNG/JPG si deseas reemplazarlo.'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              ref={logoFileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              onChange={handleLogoUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => logoFileInputRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#6d3b47] hover:bg-[#572d37] rounded-lg transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{hasCustomLogo ? 'Cambiar Imagen de Logo' : 'Subir Logo Original'}</span>
+            </button>
+            {hasCustomLogo && (
+              <button
+                type="button"
+                onClick={handleRestoreOriginalEmblem}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#44403c] bg-[#faf8f5] hover:bg-[#f1eee8] border border-[#d6d1c7] rounded-lg transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restaurar Emblema VD</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {logoStatusMessage && (
+          <div className="mt-3 px-3 py-2 bg-[#eef5f2] border border-[#c8ded6] rounded-lg flex items-center gap-2 text-xs text-[#2d5649] font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{logoStatusMessage}</span>
+          </div>
+        )}
       </div>
 
       {/* Filter and search bar */}
-      <div className="bg-white rounded-2xl border border-pink-100 p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-[#e3e0d8] p-4 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Filter buttons */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
           {[
@@ -152,8 +239,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() => setFilterStatus(tab.id)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
                 filterStatus === tab.id
-                  ? 'bg-gradient-to-r from-pink-500 to-sky-400 text-white shadow-xs font-bold'
-                  : 'bg-slate-50 text-slate-700 hover:bg-pink-50 border border-slate-200/60'
+                  ? 'bg-[#6d3b47] text-white font-bold'
+                  : 'bg-[#faf8f5] text-[#44403c] hover:bg-[#f1eee8] border border-[#e3e0d8]'
               }`}
             >
               {tab.label}
@@ -168,16 +255,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Buscar por Nº, cliente o teléfono..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-pink-300 focus:outline-none"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/20 focus:border-[#6d3b47] focus:outline-none text-[#1f1e1c]"
           />
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-[#78716c] absolute left-2.5 top-2.5" />
         </div>
       </div>
 
       {/* Orders List / Cards */}
       <div className="space-y-4">
         {filteredOrders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-pink-100 p-8 text-center text-slate-500 text-sm">
+          <div className="bg-white rounded-2xl border border-[#e3e0d8] p-8 text-center text-[#57534e] text-sm">
             No se encontraron pedidos con los criterios seleccionados.
           </div>
         ) : (
@@ -189,70 +276,70 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             return (
               <div
                 key={order.id}
-                className="bg-white rounded-2xl border border-pink-100/90 p-5 shadow-sm space-y-4 hover:border-pink-300 transition-colors"
+                className="bg-white rounded-2xl border border-[#e3e0d8] p-5 shadow-xs space-y-4 hover:border-[#d6d1c7] transition-colors"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="receipt-stamp-number text-base font-bold">
                         Nº {order.orderNumber}
                       </span>
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${statusMeta.colorClass}`}>
                         {statusMeta.label}
                       </span>
-                      <span className="text-xs text-slate-400 font-mono">
+                      <span className="text-xs text-[#78716c] font-mono">
                         {order.deliveryType === 'delivery' ? 'Domicilio' : 'Retiro en Local'}
                       </span>
                     </div>
 
-                    <h4 className="text-base font-bold text-slate-900 mt-1 flex items-center gap-2">
+                    <h4 className="text-base font-bold text-[#1f1e1c] mt-1 flex items-center gap-2 flex-wrap">
                       <span>{order.customer.name}</span>
-                      <span className="text-xs font-normal text-slate-500 font-mono">
+                      <span className="text-xs font-normal text-[#57534e] font-mono">
                         ({order.customer.phone})
                       </span>
                     </h4>
                   </div>
 
                   {/* Financial mini badge */}
-                  <div className="text-right text-xs font-mono bg-pink-50/50 px-3 py-1.5 rounded-lg border border-pink-100">
-                    <div className="text-slate-700">
+                  <div className="text-right text-xs font-mono bg-[#faf8f5] px-3 py-1.5 rounded-lg border border-[#e3e0d8]">
+                    <div className="text-[#44403c]">
                       Total: <strong>${order.financials.totalValue.toFixed(2)}</strong>
                     </div>
-                    <div className="text-pink-600">
+                    <div className="text-[#6d3b47]">
                       Abono: <strong>${order.financials.depositPaid.toFixed(2)}</strong>
                     </div>
                     {order.financials.balanceDue > 0 ? (
-                      <div className="text-sky-700 font-bold">
+                      <div className="text-[#9a5b13] font-bold">
                         Saldo: ${order.financials.balanceDue.toFixed(2)}
                       </div>
                     ) : (
-                      <div className="text-emerald-600 font-bold">Saldo: $0.00 ✓</div>
+                      <div className="text-[#2d5649] font-bold">Saldo: $0.00 ✓</div>
                     )}
                   </div>
                 </div>
 
                 {/* Cake specifications summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-gradient-to-r from-pink-50/30 to-sky-50/30 p-3 rounded-xl border border-pink-100/80 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#faf8f5] p-3 rounded-xl border border-[#e3e0d8] text-xs">
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] block font-bold">Motivo & Masa:</span>
-                    <span className="font-semibold text-slate-900">{order.cake.occasion}</span>
-                    <span className="text-pink-600 block text-[11px] font-medium">
+                    <span className="text-[#78716c] uppercase text-[10px] block font-bold">Motivo & Masa:</span>
+                    <span className="font-semibold text-[#1f1e1c]">{order.cake.occasion}</span>
+                    <span className="text-[#6d3b47] block text-[11px] font-medium">
                       Masa {order.cake.dough === 'Otra' && order.cake.customDoughText ? order.cake.customDoughText : order.cake.dough} · {order.cake.shape}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] block font-bold">Porciones / Molde:</span>
-                    <span className="font-semibold text-slate-900">{order.cake.portions} porciones</span>
-                    <span className="text-slate-600 block text-[11px] truncate">{order.cake.moldType}</span>
+                    <span className="text-[#78716c] uppercase text-[10px] block font-bold">Porciones / Molde:</span>
+                    <span className="font-semibold text-[#1f1e1c]">{order.cake.portions} porciones</span>
+                    <span className="text-[#57534e] block text-[11px] truncate">{order.cake.moldType}</span>
                   </div>
 
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] block font-bold">Rellenos:</span>
-                    <span className="font-semibold text-slate-900 line-clamp-1">
+                    <span className="text-[#78716c] uppercase text-[10px] block font-bold">Rellenos:</span>
+                    <span className="font-semibold text-[#1f1e1c] line-clamp-1">
                       {order.cake.fillings.join(', ') || 'Sin relleno'}
                     </span>
-                    <span className="text-sky-700 text-[10px] block font-medium">
+                    <span className="text-[#3a6b5c] text-[10px] block font-medium">
                       {order.cake.hasTopper ? 'Topper' : ''}
                       {order.cake.hasEdiblePaper ? ' · Papel' : ''}
                       {order.cake.hasCustomTopper ? ' · Otro Topper' : ''}
@@ -260,18 +347,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
 
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] block font-bold">Fecha / Hora Entrega:</span>
-                    <span className="font-bold text-slate-900">{order.deliveryDate}</span>
-                    <span className="text-slate-600 block font-mono">{order.deliveryTime}</span>
+                    <span className="text-[#78716c] uppercase text-[10px] block font-bold">Fecha / Hora Entrega:</span>
+                    <span className="font-bold text-[#1f1e1c]">{order.deliveryDate}</span>
+                    <span className="text-[#57534e] block font-mono">{order.deliveryTime}</span>
                   </div>
                 </div>
 
                 {/* Decoración excerpt */}
                 {order.cake.decorationNotes && (
-                  <p className="text-xs text-slate-600 italic bg-white p-2 rounded border border-slate-200">
+                  <p className="text-xs text-[#44403c] italic bg-[#faf8f5] p-2.5 rounded-lg border border-[#ece9e2]">
                     <strong>Decoración:</strong> "{order.cake.decorationNotes}"
                     {order.cake.cakeMessage && (
-                      <span className="block not-italic text-slate-900 mt-0.5">
+                      <span className="block not-italic text-[#1f1e1c] mt-0.5">
                         <strong>Mensaje:</strong> "{order.cake.cakeMessage}"
                       </span>
                     )}
@@ -279,11 +366,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 )}
 
                 {/* Action buttons toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-pink-50">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ece9e2]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => onViewReceipt(order)}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 rounded-lg transition-colors cursor-pointer"
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-[#f5eef0] hover:bg-[#ecdde1] text-[#6d3b47] border border-[#e2cfd4] rounded-lg transition-colors cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>Nota de Pedido</span>
@@ -293,18 +380,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         setSelectedPosOrder(order);
                         setIsPosModalOpen(true);
                       }}
-                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg transition-colors cursor-pointer"
+                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-[#faf8f5] hover:bg-[#f1eee8] text-[#44403c] border border-[#d6d1c7] rounded-lg transition-colors cursor-pointer"
                       title="Imprimir ticket térmico en impresora punto de venta"
                     >
-                      <Printer className="w-3.5 h-3.5 text-sky-600" />
+                      <Printer className="w-3.5 h-3.5 text-[#6d3b47]" />
                       <span>Ticket POS</span>
                     </button>
                     <button
                       onClick={() => openCustomerWhatsAppReceipt(order)}
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors border border-emerald-200 cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2d5649] bg-[#eef5f2] hover:bg-[#dfeee8] rounded-lg transition-colors border border-[#c8ded6] cursor-pointer"
                       title="Enviar nota de pedido completa al WhatsApp del cliente"
                     >
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                      <MessageCircle className="w-3.5 h-3.5 text-[#3a6b5c]" />
                       <span>Enviar Recibo WhatsApp</span>
                     </button>
                   </div>
@@ -313,7 +400,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   {nextStatus && nextStatusMeta && (
                     <button
                       onClick={() => handleAdvanceStatus(order)}
-                      className="flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-pink-500 to-sky-400 hover:from-pink-600 hover:to-sky-500 text-white text-xs font-bold rounded-lg transition-all cursor-pointer shadow-xs active:scale-95"
+                      className="flex items-center gap-1.5 px-4 py-1.5 bg-[#6d3b47] hover:bg-[#572d37] text-white text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
                     >
                       <span>Avanzar: {nextStatusMeta.label}</span>
                       <ChevronRight className="w-3.5 h-3.5" />

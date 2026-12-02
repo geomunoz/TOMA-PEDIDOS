@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Flame, Gift, ArrowRight } from 'lucide-react';
+import { Flame, Gift, ArrowRight } from 'lucide-react';
 
 interface SeasonalSpecial {
   id: string;
@@ -23,13 +23,13 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
   const specials: SeasonalSpecial[] = [
     {
       id: 'special-1',
-      name: 'Masa Vainilla con Durazno & Crema mosca',
+      name: 'Masa Vainilla con Durazno & CREMA MOCCA',
       subtitle: 'Edición Pastel Especial',
-      description: 'Bizcocho esponjoso de vainilla artesanal con trozos de durazno fresco y crema mosca con chispitas.',
+      description: 'Bizcocho esponjoso de vainilla artesanal con trozos de durazno fresco y crema mocca suave.',
       badge: 'Favorito del Taller',
-      promo: 'Topper personalizado gratis en pedidos de 25 porciones',
+      promo: 'Sugerencia artesanal de temporada',
       dough: 'Vainilla',
-      fillings: ['Durazno', 'Crema mosca']
+      fillings: ['Durazno', 'CREMA MOCCA']
     },
     {
       id: 'special-2',
@@ -37,43 +37,43 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
       subtitle: 'Clásico Lojano',
       description: 'Capas alternadas de bizcochuelo de vainilla y chocolate, manjar de leche lojano y refrescante gelatina frutal.',
       badge: 'Más Solicitado',
-      promo: '10% de descuento en pedidos agendados con 48h de anticipación',
+      promo: 'Combinación tradicional recomendada para celebraciones',
       dough: 'Mixta',
       fillings: ['Manjar', 'Gelatina']
     },
     {
       id: 'special-3',
-      name: 'Masa Chocolate con Crema mosca & Manjar',
+      name: 'Masa Chocolate con CREMA MOCCA & Manjar',
       subtitle: 'Tentación Artesanal',
-      description: 'Cacao fino de aroma con suave crema mosca y doble capa de manjar artesanal.',
-      badge: 'Especial Infantil',
-      promo: 'Lámina de arroz decorativa de cortesía',
+      description: 'Cacao fino de aroma con suave crema mocca y doble capa de manjar artesanal.',
+      badge: 'Especial del Taller',
+      promo: 'Ideal para amantes del café y cacao',
       dough: 'Chocolate',
-      fillings: ['Crema mosca', 'Manjar']
+      fillings: ['CREMA MOCCA', 'Manjar']
     }
   ];
 
   const currentSpecial = specials[activeSpecialIndex];
 
   return (
-    <div className="mt-4 pt-4 border-t border-pink-200/60 w-full space-y-3">
-      {/* Top Banner Header with Month Indicator */}
+    <div className="mt-4 pt-4 border-t border-[#ece9e2] w-full space-y-3">
+      {/* Top Banner Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-pink-700 bg-pink-100/90 px-2.5 py-0.5 rounded-full border border-pink-200 flex items-center gap-1">
-            <Flame className="w-3 h-3 text-pink-500" />
-            Especiales en Rosa & Celeste Pastel
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6d3b47] bg-[#f5eef0] px-2.5 py-0.5 rounded border border-[#e2cfd4] flex items-center gap-1">
+            <Flame className="w-3 h-3 text-[#6d3b47]" />
+            Especiales del Taller Artesanal
           </span>
-          <span className="text-slate-400 text-xs hidden sm:inline">·</span>
-          <span className="text-xs text-slate-600 font-medium hidden sm:inline">
-            Promociones exclusivas de taller en Loja
+          <span className="text-[#a8a29e] text-xs hidden sm:inline">·</span>
+          <span className="text-xs text-[#57534e] font-medium hidden sm:inline">
+            Combinaciones recomendadas en Loja
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="text-[11px] font-semibold text-sky-700 hover:text-sky-900 transition-colors cursor-pointer"
+          className="text-[11px] font-semibold text-[#3a6b5c] hover:text-[#2d5649] transition-colors cursor-pointer"
         >
           {isExpanded ? 'Ocultar sugerencias' : 'Ver sabores sugeridos'}
         </button>
@@ -92,8 +92,8 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
                   onClick={() => setActiveSpecialIndex(idx)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-gradient-to-r from-pink-400 to-sky-400 text-white font-bold shadow-xs'
-                      : 'bg-white text-slate-700 hover:bg-pink-50 border border-pink-200/70'
+                      ? 'bg-[#6d3b47] text-white font-bold'
+                      : 'bg-[#faf8f5] text-[#44403c] hover:bg-[#f1eee8] border border-[#e3e0d8]'
                   }`}
                 >
                   <span>{sp.name}</span>
@@ -103,21 +103,21 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
           </div>
 
           {/* Active Special Showcase Card */}
-          <div className="bg-white/90 rounded-xl p-3.5 border border-pink-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="bg-[#faf8f5] rounded-xl p-3.5 border border-[#e3e0d8] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             <div className="space-y-1 max-w-2xl">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-slate-900">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-[#1f1e1c]">
                   {currentSpecial.name}
                 </span>
-                <span className="text-[10px] text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full font-medium">
+                <span className="text-[10px] text-[#6d3b47] bg-[#f5eef0] border border-[#e2cfd4] px-2 py-0.5 rounded font-medium">
                   {currentSpecial.badge}
                 </span>
               </div>
-              <p className="text-slate-600 text-[11px] leading-relaxed">
+              <p className="text-[#57534e] text-[11px] leading-relaxed">
                 {currentSpecial.description}
               </p>
-              <div className="flex items-center gap-1.5 text-[11px] text-sky-700 font-semibold pt-0.5">
-                <Gift className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+              <div className="flex items-center gap-1.5 text-[11px] text-[#2d5649] font-semibold pt-0.5">
+                <Gift className="w-3.5 h-3.5 text-[#3a6b5c] shrink-0" />
                 <span>{currentSpecial.promo}</span>
               </div>
             </div>
@@ -127,7 +127,7 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
                 <button
                   type="button"
                   onClick={() => onApplySpecial(currentSpecial)}
-                  className="px-3.5 py-2 bg-gradient-to-r from-pink-500 to-sky-400 hover:from-pink-600 hover:to-sky-500 active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+                  className="px-3.5 py-2 bg-[#6d3b47] hover:bg-[#572d37] active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
                 >
                   <span>Pedir esta combinación</span>
                   <ArrowRight className="w-3.5 h-3.5" />

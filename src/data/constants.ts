@@ -93,37 +93,37 @@ export const STATUS_LABELS: Record<string, { label: string; description: string;
     label: 'Nota Registrada',
     description: 'Pedido recibido en el sistema de La Viña Dulce',
     step: 1,
-    colorClass: 'text-pink-700 bg-pink-50 border-pink-200'
+    colorClass: 'text-[#6d3b47] bg-[#f5eef0] border-[#e2cfd4]'
   },
   anticipo_confirmado: {
     label: 'Anticipo Confirmado',
     description: 'Abono validado y reserva confirmada en taller',
     step: 2,
-    colorClass: 'text-sky-700 bg-sky-50 border-sky-200'
+    colorClass: 'text-[#2d5649] bg-[#eef5f2] border-[#c8ded6]'
   },
   en_horneado: {
     label: 'En Horneado',
     description: 'Preparando masa artesanal y bizcochuelo en el horno',
     step: 3,
-    colorClass: 'text-amber-700 bg-amber-50 border-amber-200'
+    colorClass: 'text-[#92400e] bg-[#fef3c7] border-[#fde68a]'
   },
   en_decoracion: {
     label: 'En Decoración',
     description: 'Aplicando rellenos, cubierta, topper y detalles solicitados',
     step: 4,
-    colorClass: 'text-pink-700 bg-pink-50 border-pink-200'
+    colorClass: 'text-[#6d3b47] bg-[#f5eef0] border-[#e2cfd4]'
   },
   control_calidad: {
     label: 'Control de Calidad',
     description: 'Inspección final de acabados, refrigeración y empaque seguro',
     step: 5,
-    colorClass: 'text-sky-700 bg-sky-50 border-sky-200'
+    colorClass: 'text-[#334155] bg-[#f1f5f9] border-[#cbd5e1]'
   },
   listo_despacho: {
     label: 'Listo para Entrega',
     description: 'Listo en mostrador de Loja o en ruta con repartidor',
     step: 6,
-    colorClass: 'text-emerald-700 bg-emerald-50 border-emerald-200'
+    colorClass: 'text-[#166534] bg-[#dcfce7] border-[#bbf7d0]'
   },
   entregado: {
     label: 'Entregado con Éxito',
@@ -135,7 +135,7 @@ export const STATUS_LABELS: Record<string, { label: string; description: string;
     label: 'Cancelado',
     description: 'Pedido anulado según políticas de anticipo',
     step: 0,
-    colorClass: 'text-rose-700 bg-rose-50 border-rose-200'
+    colorClass: 'text-rose-800 bg-rose-50 border-rose-200'
   }
 };
 

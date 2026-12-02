@@ -135,8 +135,8 @@ export default function App() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf5f8] text-slate-800 selection:bg-pink-100 selection:text-pink-900">
-      {/* Top Bar with pastel pink and sky blue elements */}
+    <div className="min-h-screen flex flex-col bg-[#f6f5f1] text-[#1f1e1c] selection:bg-[#f5eef0] selection:text-[#6d3b47]">
+      {/* Top Bar */}
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -147,28 +147,23 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 md:pb-12">
-        {/* Banner with artisanal heritage in signature logo colors (Candy Pink & Celeste) */}
-        <div className="no-print mb-6 bg-gradient-to-r from-[#f45b96] via-[#ec4899] to-[#00b4d8] text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-pink-200">
+        {/* Quiet, welcoming studio strip with original logo */}
+        <div className="no-print mb-6 bg-white rounded-xl p-4 sm:p-5 border border-[#e3e0d8]">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-sm border border-white/80 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-[#faf8f5] p-1.5 border border-[#e3e0d8] flex items-center justify-center shrink-0">
                 <BakeryLogo variant="icon" size="sm" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="font-script-brand font-black text-xl sm:text-2xl text-white tracking-wide drop-shadow-xs"
-                    style={{ color: '#ffffff' }}
-                  >
-                    La Viña Dulce
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534e]">
+                  <span className="font-serif-title font-bold text-lg text-[#1f1e1c]">
+                    La Viña <span className="text-[#6d3b47] italic">Dulce</span>
                   </span>
-                  <span className="text-pink-100 text-xs hidden sm:inline">·</span>
-                  <span className="text-xs text-white/95 hidden sm:inline">
-                    {BAKERY_INFO.address}
-                  </span>
+                  <span aria-hidden="true" className="hidden sm:inline text-[#a8a29e]">·</span>
+                  <span className="hidden sm:inline">{BAKERY_INFO.address}</span>
                 </div>
-                <p className="text-[11px] text-white/90 mt-0.5">
-                  Pastelería personalizada de acuerdo al formato oficial de Nota de Pedido física y digital.
+                <p className="text-xs text-[#57534e] mt-0.5">
+                  Sistema oficial de toma de pedidos personalizados, abonos e impresión en punto de venta.
                 </p>
               </div>
             </div>
@@ -178,16 +173,16 @@ export default function App() {
                 href={`https://wa.me/593995639050?text=${encodeURIComponent('Hola La Viña Dulce, deseo realizar una consulta sobre los pasteles personalizados.')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/90 hover:bg-white text-pink-700 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#eef5f2] hover:bg-[#dfeee7] text-[#2d5649] border border-[#c8ded6] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-pink-600" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#3a6b5c]" />
                 <span>WhatsApp: 0995639050</span>
               </a>
             </div>
           </div>
         </div>
 
-        {/* Tab view routing (Seguimiento eliminated) */}
+        {/* Tab view routing */}
         {activeTab === 'builder' && (
           <CakeBuilder
             onOrderCreated={handleOrderCreated}
@@ -233,27 +228,27 @@ export default function App() {
         onClose={() => setIsSecurityModalOpen(false)}
       />
 
-      {/* Footer in pastel theme */}
-      <footer className="no-print mt-auto border-t border-pink-100 bg-white py-8 text-xs text-slate-500">
+      {/* Footer */}
+      <footer className="no-print mt-auto border-t border-[#e3e0d8] bg-white py-6 text-xs text-[#57534e]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-slate-700">
+          <div className="flex items-center gap-3 text-[#1f1e1c]">
             <BakeryLogo variant="horizontal" size="xs" showSubtitle={false} />
-            <span className="hidden sm:inline">·</span>
-            <span className="hidden sm:inline">{BAKERY_INFO.address}</span>
+            <span aria-hidden="true" className="hidden sm:inline text-[#a8a29e]">·</span>
+            <span className="hidden sm:inline text-[#57534e]">{BAKERY_INFO.address}</span>
           </div>
 
-          <div className="flex items-center gap-4 text-[11px] text-slate-500">
+          <div className="flex items-center gap-3 text-xs text-[#57534e]">
             <button
               onClick={() => setIsSecurityModalOpen(true)}
-              className="hover:text-pink-600 transition-colors flex items-center gap-1 cursor-pointer"
+              className="hover:text-[#6d3b47] transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-500" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#3a6b5c]" />
               <span>Cifrado E2EE & Datos Seguros</span>
             </button>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>Políticas de Anticipo ($5.00)</span>
-            <span>·</span>
-            <span>📞 0995639050</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono">0995639050</span>
           </div>
         </div>
       </footer>

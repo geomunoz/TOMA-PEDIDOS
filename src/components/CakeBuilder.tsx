@@ -290,7 +290,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
           particleCount: 80,
           spread: 60,
           origin: { y: 0.6 },
-          colors: ['#f472b6', '#38bdf8', '#fda4af', '#bae6fd']
+          colors: ['#6d3b47', '#3a6b5c', '#c9a27e', '#8c5362']
         });
       } catch {
         // Safe fallback
@@ -305,52 +305,53 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      {/* Header Banner - Signature Candy Pink & Celeste Theme with Realce to Logo & TOMA PEDIDOS */}
-      <div className="bg-gradient-to-r from-pink-50 via-white to-sky-50 rounded-2xl border-2 border-pink-300 p-6 md:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      {/* Header Banner - Editorial Patisserie Studio with Original Logo & TOMA PEDIDOS */}
+      <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="max-w-2xl space-y-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="text-xs font-bold tracking-wider text-[#f45b96] bg-pink-100 px-3 py-1 rounded-full uppercase border border-pink-200">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534e]">
+            <span className="font-semibold uppercase tracking-wider text-[#6d3b47]">
               Sistema Oficial
             </span>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-[#f45b96] to-[#00b4d8] text-white font-black text-xs uppercase tracking-wider rounded-full shadow-xs border border-white">
-              <ClipboardCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#2d5649]">
+              <ClipboardCheck className="w-3.5 h-3.5 stroke-[2.25]" />
               <span>TOMA PEDIDOS</span>
-            </div>
+            </span>
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-3">
             <BakeryLogo variant="horizontal" size="lg" showSubtitle={true} showTomaPedidos={true} />
           </div>
 
-          <p className="text-sm text-slate-600 leading-relaxed pt-1">
+          <p className="text-sm text-[#57534e] leading-relaxed pt-1">
             Módulo oficial para toma de pedidos de pastelería: seleccione opciones de masa, cantidad de pasteles (hasta 10), porciones contratadas (5 a +100), moldes, rellenos y registre el valor personalizado y comprobante de pago.
           </p>
         </div>
-        
-        <div className="hidden sm:flex shrink-0 p-4 bg-white rounded-2xl shadow-md border-2 border-pink-200 items-center justify-center">
+
+        <div className="hidden sm:flex shrink-0 p-4 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] items-center justify-center">
           <BakeryLogo variant="full" size="md" showTomaPedidos={true} />
         </div>
       </div>
 
-      <form onSubmit={handleConfirmOrder} className="space-y-8">
-        {/* SECTION 1: MASA (VAINILLA, CHOCOLATE, MIXTA, OTRA ESPECIFIQUE), CANTIDAD HASTA 10, PORCIONES 5 EN 5 Y MOLDES */}
-        <div className="bg-white rounded-2xl border border-pink-100 p-6 md:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-pink-100 pb-4">
+      <form onSubmit={handleConfirmOrder} className="space-y-6">
+        {/* SECTION 1: MASA, CANTIDAD HASTA 10, PORCIONES 5 EN 5 Y MOLDES */}
+        <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b border-[#ece9e2] pb-4">
             <div>
-              <h3 className="font-serif-title text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs font-bold">1</span>
+              <h3 className="font-serif-title text-xl font-bold text-[#1f1e1c] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#f5eef0] text-[#6d3b47] flex items-center justify-center text-xs font-bold font-mono">1</span>
                 <span>Base del Pastel & Masa</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Opciones de masa, porciones (5 a +100) y molde sugerido</p>
+              <p className="text-xs text-[#57534e] mt-1">Opciones de masa, porciones (5 a +100) y molde sugerido</p>
             </div>
-            <span className="text-xs font-medium text-pink-600 bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">
+            <span className="text-xs font-medium text-[#57534e]">
               Masa Especializada
             </span>
           </div>
 
-          {/* Dough Flavor Selection (Vainilla, Chocolate, Mixta, Otra) */}
+          {/* Dough Flavor Selection */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
               Opciones de Masa (Selecciona 1):
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -361,24 +362,24 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     key={flavor.id}
                     type="button"
                     onClick={() => setDough(flavor.id)}
-                    className={`p-4 text-left rounded-xl border-2 transition-all cursor-pointer ${
+                    className={`p-4 text-left rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-pink-400 bg-gradient-to-br from-pink-50 to-pink-100/60 text-slate-900 shadow-sm ring-2 ring-pink-200'
-                        : 'border-slate-200/80 bg-white hover:border-pink-200 hover:bg-pink-50/30 text-slate-700'
+                        ? 'border-[#6d3b47] bg-[#f5eef0] text-[#1f1e1c] ring-1 ring-[#6d3b47]'
+                        : 'border-[#e3e0d8] bg-white hover:border-[#c8b9be] hover:bg-[#faf8f5] text-[#44403c]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-base text-slate-900">{flavor.name}</span>
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${isSelected ? 'bg-pink-200 text-pink-800' : 'bg-slate-100 text-slate-500'}`}>
+                      <span className="font-bold text-base text-[#1f1e1c]">{flavor.name}</span>
+                      <span className={`text-[11px] font-medium ${isSelected ? 'text-[#6d3b47]' : 'text-[#78716c]'}`}>
                         Masa
                       </span>
                     </div>
-                    <p className="text-xs mt-1.5 leading-snug text-slate-600">
+                    <p className="text-xs mt-1.5 leading-snug text-[#57534e]">
                       {flavor.description}
                     </p>
                     {isSelected && (
-                      <div className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-pink-600">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" /> Seleccionado
+                      <div className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-[#6d3b47]">
+                        <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Seleccionado
                       </div>
                     )}
                   </button>
@@ -386,10 +387,9 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               })}
             </div>
 
-            {/* Input when "Otra" dough is selected */}
             {dough === 'Otra' && (
-              <div className="p-4 bg-pink-50/70 rounded-xl border border-pink-200 space-y-2 animate-in fade-in duration-200 mt-2">
-                <label htmlFor={customDoughInputId} className="block text-xs font-bold text-pink-900 uppercase tracking-wide">
+              <div className="p-4 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] space-y-2 animate-in fade-in duration-200 mt-2">
+                <label htmlFor={customDoughInputId} className="block text-xs font-bold text-[#6d3b47] uppercase tracking-wide">
                   Especifique el Tipo de Masa *:
                 </label>
                 <input
@@ -399,9 +399,9 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   value={customDoughText}
                   onChange={(e) => setCustomDoughText(e.target.value)}
                   placeholder="Ej: Red Velvet con cacao fino / Zanahoria y nueces / Tres leches artesanal..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-pink-300 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/30 focus:border-[#6d3b47] focus:outline-none"
                 />
-                <span className="text-[11px] text-slate-500 block">
+                <span className="text-[11px] text-[#57534e] block">
                   El maestro pastelero preparará esta masa personalizada para su pedido.
                 </span>
               </div>
@@ -411,14 +411,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
           {/* Occasion / Motivo and Quantity (Hasta 10 pasteles) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             <div className="space-y-2">
-              <label htmlFor={occasionSelectId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={occasionSelectId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Motivo de la Celebración *
               </label>
               <select
                 id={occasionSelectId}
                 value={occasion}
                 onChange={(e) => setOccasion(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-pink-50/40 border border-pink-200 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
               >
                 {OCCASIONS.map((occ) => (
                   <option key={occ} value={occ}>
@@ -429,14 +429,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={cakeCountSelectId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={cakeCountSelectId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 # Pasteles (Cantidad: 1 a 10)
               </label>
               <select
                 id={cakeCountSelectId}
                 value={cakeCount}
                 onChange={(e) => setCakeCount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 text-sm bg-sky-50/40 border border-sky-200 rounded-xl focus:ring-2 focus:ring-sky-400 focus:outline-none font-semibold text-slate-800"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#3a6b5c]/25 focus:border-[#3a6b5c] focus:outline-none font-semibold text-[#1f1e1c]"
               >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
@@ -447,16 +447,16 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             </div>
           </div>
 
-          {/* Portions selector (Rangos de 5 en 5 desde 5 hasta más de 100 - Desvinculado de cantidad de pasteles) */}
+          {/* Portions selector */}
           <div className="space-y-3 pt-2">
             <div className="flex justify-between items-baseline">
-              <label htmlFor="portions-select" className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor="portions-select" className="text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 # Porciones Totales Contratadas (De 5 en 5, 5 a +100):{' '}
-                <span className="text-pink-600 text-sm font-extrabold">
+                <span className="text-[#6d3b47] text-sm font-bold">
                   {portions > 100 ? '+ de 100 personas' : `${portions} personas`}
                 </span>
               </label>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#57534e]">
                 Total para {cakeCount} {cakeCount === 1 ? 'pastel' : 'pasteles'} contratados
               </span>
             </div>
@@ -467,7 +467,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   id="portions-select"
                   value={portions > 100 ? 105 : portions}
                   onChange={(e) => handlePortionsChange(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-sm bg-pink-50/50 border border-pink-200 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none font-semibold text-slate-800"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-semibold text-[#1f1e1c]"
                 >
                   {PORTION_OPTIONS.map((qty) => (
                     <option key={qty} value={qty}>
@@ -486,22 +486,22 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   step="5"
                   value={portions > 100 ? 105 : portions}
                   onChange={(e) => handlePortionsChange(Number(e.target.value))}
-                  className="w-full h-2.5 bg-pink-100 rounded-lg appearance-none cursor-pointer accent-pink-500"
+                  className="w-full h-2 bg-[#e8e4dc] rounded-lg appearance-none cursor-pointer accent-[#6d3b47]"
                 />
               </div>
             </div>
 
-            {/* Quick portions button pills in steps of 5 */}
+            {/* Quick portions buttons */}
             <div className="flex flex-wrap gap-1.5 pt-1">
               {[5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 75, 100, 105].map((qty) => (
                 <button
                   key={qty}
                   type="button"
                   onClick={() => handlePortionsChange(qty)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs rounded-md font-mono font-medium transition-colors cursor-pointer ${
                     (qty === 105 && portions > 100) || portions === qty
-                      ? 'bg-pink-500 text-white shadow-xs font-bold'
-                      : 'bg-pink-50 text-slate-700 hover:bg-pink-100 border border-pink-200/60'
+                      ? 'bg-[#6d3b47] text-white font-bold'
+                      : 'bg-[#faf8f5] text-[#44403c] hover:bg-[#efece6] border border-[#e3e0d8]'
                   }`}
                 >
                   {qty > 100 ? '+100' : `${qty}p`}
@@ -512,7 +512,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
 
           {/* Shape Selection */}
           <div className="space-y-3 pt-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
               Forma Principal del Pastel:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -523,10 +523,10 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     key={shp.id}
                     type="button"
                     onClick={() => handleShapeChange(shp.id)}
-                    className={`p-3 text-center rounded-xl border text-sm font-medium transition-all cursor-pointer ${
+                    className={`p-3 text-center rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-sky-400 bg-sky-100 text-slate-900 font-bold ring-2 ring-sky-200'
-                        : 'border-slate-200 bg-white hover:bg-sky-50/50 text-slate-700'
+                        ? 'border-[#3a6b5c] bg-[#eef5f2] text-[#1f1e1c] font-bold ring-1 ring-[#3a6b5c]'
+                        : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5] text-[#44403c]'
                     }`}
                   >
                     {shp.name}
@@ -539,28 +539,28 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
           {/* Mold Preset Selection - Selección Múltiple Habilitada */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 # Moldes Sugeridos para Taller (Selección Múltiple):
               </label>
-              <span className="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">
+              <span className="text-xs font-semibold text-[#2d5649]">
                 {selectedMolds.length} {selectedMolds.length === 1 ? 'molde seleccionado' : 'moldes seleccionados'}
               </span>
             </div>
 
             {selectedMolds.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 p-2 bg-sky-50/60 rounded-xl border border-sky-100">
-                <span className="text-[11px] text-slate-500 font-medium mr-1">Seleccionados:</span>
+              <div className="flex flex-wrap items-center gap-1.5 p-2.5 bg-[#faf8f5] rounded-lg border border-[#e3e0d8]">
+                <span className="text-[11px] text-[#57534e] font-medium mr-1">Seleccionados:</span>
                 {selectedMolds.map((m) => (
                   <span
                     key={m}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-white text-sky-800 rounded-lg border border-sky-300 shadow-xs"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold bg-white text-[#2d5649] rounded border border-[#c8ded6]"
                   >
-                    <Check className="w-3 h-3 text-sky-600 stroke-[3]" />
+                    <Check className="w-3 h-3 text-[#3a6b5c] stroke-[2.5]" />
                     <span>{m}</span>
                     <button
                       type="button"
                       onClick={() => toggleMold(m)}
-                      className="ml-1 text-slate-400 hover:text-rose-500 font-bold cursor-pointer"
+                      className="ml-1 text-[#78716c] hover:text-rose-700 font-bold cursor-pointer"
                       title="Quitar molde"
                     >
                       ×
@@ -578,19 +578,19 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     key={mold}
                     type="button"
                     onClick={() => toggleMold(mold)}
-                    className={`p-2.5 text-xs text-left rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
+                    className={`p-2.5 text-xs text-left rounded-lg border transition-colors cursor-pointer flex items-center justify-between ${
                       isChecked
-                        ? 'border-sky-400 bg-sky-100 text-slate-900 font-bold ring-1 ring-sky-300 shadow-xs'
-                        : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                        ? 'border-[#3a6b5c] bg-[#eef5f2] text-[#1f1e1c] font-semibold'
+                        : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5] text-[#44403c]'
                     }`}
                   >
                     <span className="truncate pr-1">{mold}</span>
                     <div
                       className={`w-4 h-4 rounded-sm border flex items-center justify-center shrink-0 ${
-                        isChecked ? 'bg-sky-500 border-sky-500 text-white' : 'border-slate-300 bg-white'
+                        isChecked ? 'bg-[#3a6b5c] border-[#3a6b5c] text-white' : 'border-[#d6d1c7] bg-white'
                       }`}
                     >
-                      {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                      {isChecked && <Check className="w-3 h-3 stroke-[2.5]" />}
                     </div>
                   </button>
                 );
@@ -599,7 +599,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
 
             {selectedMolds.includes('Otro especifique') && (
               <div className="pt-2 animate-in fade-in duration-150 space-y-1">
-                <label htmlFor={customMoldInputId} className="block text-xs font-bold text-slate-700">
+                <label htmlFor={customMoldInputId} className="block text-xs font-bold text-[#44403c]">
                   Especifique el Molde Personalizado *:
                 </label>
                 <input
@@ -609,24 +609,24 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   value={customMoldText}
                   onChange={(e) => setCustomMoldText(e.target.value)}
                   placeholder="Ej: Molde 35 redondo / Estructura especial de 3 pisos / Molde corazón 24cm..."
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-pink-300 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                  className="w-full px-3.5 py-2 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
                 />
               </div>
             )}
           </div>
         </div>
 
-        {/* SECTION 2: RELLENOS (MANJAR, GELATINA, DURAZNO, CREMA MOCCA, OTROS ESPECIFIQUE) */}
-        <div className="bg-white rounded-2xl border border-sky-100 p-6 md:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-sky-100 pb-4">
+        {/* SECTION 2: RELLENOS */}
+        <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b border-[#ece9e2] pb-4">
             <div>
-              <h3 className="font-serif-title text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-xs font-bold">2</span>
+              <h3 className="font-serif-title text-xl font-bold text-[#1f1e1c] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#eef5f2] text-[#2d5649] flex items-center justify-center text-xs font-bold font-mono">2</span>
                 <span>Selección de Rellenos</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Opciones oficiales: Manjar, Gelatina, Durazno, CREMA MOCCA y Otros</p>
+              <p className="text-xs text-[#57534e] mt-1">Opciones oficiales: Manjar, Gelatina, Durazno, CREMA MOCCA y Otros</p>
             </div>
-            <span className="text-xs font-semibold text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">
+            <span className="text-xs font-semibold text-[#2d5649]">
               {selectedFillings.length} seleccionados
             </span>
           </div>
@@ -639,32 +639,31 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   key={filling.id}
                   type="button"
                   onClick={() => toggleFilling(filling.name)}
-                  className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors cursor-pointer ${
                     isChecked
-                      ? 'border-sky-400 bg-sky-50/80 text-slate-900 ring-2 ring-sky-200'
-                      : 'border-slate-200 bg-white hover:bg-sky-50/30 text-slate-700'
+                      ? 'border-[#3a6b5c] bg-[#eef5f2] text-[#1f1e1c] ring-1 ring-[#3a6b5c]'
+                      : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5] text-[#44403c]'
                   }`}
                 >
                   <div>
-                    <span className="text-sm font-bold block text-slate-900">{filling.name}</span>
-                    <span className="text-[11px] text-sky-700 font-medium">{filling.tag}</span>
+                    <span className="text-sm font-bold block text-[#1f1e1c]">{filling.name}</span>
+                    <span className="text-[11px] text-[#3a6b5c] font-medium">{filling.tag}</span>
                   </div>
                   <div
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
-                      isChecked ? 'bg-sky-500 border-sky-500 text-white' : 'border-slate-300'
+                    className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                      isChecked ? 'bg-[#3a6b5c] border-[#3a6b5c] text-white' : 'border-[#d6d1c7]'
                     }`}
                   >
-                    {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    {isChecked && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Conditional Input for "Otros (Especifique)" */}
           {selectedFillings.includes('Otros (Especifique)') && (
-            <div className="p-4 bg-sky-50/70 rounded-xl border border-sky-200 space-y-2 animate-in fade-in duration-200">
-              <label htmlFor={customFillingInputId} className="block text-xs font-bold text-sky-900 uppercase tracking-wide">
+            <div className="p-4 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] space-y-2 animate-in fade-in duration-200">
+              <label htmlFor={customFillingInputId} className="block text-xs font-bold text-[#2d5649] uppercase tracking-wide">
                 Especifique el Relleno Deseado *:
               </label>
               <input
@@ -674,81 +673,77 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 value={customFillingText}
                 onChange={(e) => setCustomFillingText(e.target.value)}
                 placeholder="Ej: Nutella con trozos de fresa / Fruta de la pasión / Crema de avellana..."
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-300 rounded-xl focus:ring-2 focus:ring-sky-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#3a6b5c]/25 focus:border-[#3a6b5c] focus:outline-none"
               />
-              <span className="text-[11px] text-slate-500 block">
+              <span className="text-[11px] text-[#57534e] block">
                 El maestro pastelero preparará esta combinación personalizada para tu pedido.
               </span>
             </div>
           )}
         </div>
 
-        {/* SECTION 3: TOPPER & ACABADOS (PAPEL COMESTIBLE, TOPPER PERSONALIZADOS, OTROS ESPECIFIQUE) */}
-        <div className="bg-white rounded-2xl border border-pink-100 p-6 md:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-pink-100 pb-4">
+        {/* SECTION 3: TOPPER & ACABADOS */}
+        <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b border-[#ece9e2] pb-4">
             <div>
-              <h3 className="font-serif-title text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs font-bold">3</span>
+              <h3 className="font-serif-title text-xl font-bold text-[#1f1e1c] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#f5eef0] text-[#6d3b47] flex items-center justify-center text-xs font-bold font-mono">3</span>
                 <span>Opciones de Topper & Acabados</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Opciones oficiales: Papel comestible, Topper personalizados y Otros</p>
+              <p className="text-xs text-[#57534e] mt-1">Opciones oficiales: Papel comestible, Topper personalizados y Otros</p>
             </div>
-            <Sparkles className="w-4 h-4 text-pink-500" />
+            <Sparkles className="w-4 h-4 text-[#6d3b47]" />
           </div>
 
-          {/* 3 Topper options: Papel comestible, Topper personalizados, Otros especifique */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Opción 1: Papel comestible */}
-            <div className={`p-4 rounded-xl border transition-all cursor-pointer ${hasEdiblePaper ? 'border-sky-400 bg-sky-50 ring-2 ring-sky-200' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+            <div className={`p-4 rounded-xl border transition-colors cursor-pointer ${hasEdiblePaper ? 'border-[#3a6b5c] bg-[#eef5f2] ring-1 ring-[#3a6b5c]' : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5]'}`}>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasEdiblePaper}
                   onChange={(e) => setHasEdiblePaper(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-sky-500 rounded cursor-pointer"
+                  className="mt-1 w-4 h-4 accent-[#3a6b5c] rounded cursor-pointer"
                 />
                 <div>
-                  <span className="font-bold text-sm block text-slate-900">Papel Comestible</span>
-                  <span className="text-xs text-sky-700 font-semibold block mt-0.5">+$4.00</span>
-                  <span className="text-[11px] text-slate-500 leading-tight block mt-1">
+                  <span className="font-bold text-sm block text-[#1f1e1c]">Papel Comestible</span>
+                  <span className="text-xs text-[#2d5649] font-semibold block mt-0.5">+$4.00</span>
+                  <span className="text-[11px] text-[#57534e] leading-tight block mt-1">
                     Lámina de arroz impresa con foto o diseño para el pastel
                   </span>
                 </div>
               </label>
             </div>
 
-            {/* Opción 2: Topper personalizados (Sin opción de texto y sin cargo en desglose financiero) */}
-            <div className={`p-4 rounded-xl border transition-all cursor-pointer ${hasTopper ? 'border-pink-400 bg-pink-50 ring-2 ring-pink-200' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+            <div className={`p-4 rounded-xl border transition-colors cursor-pointer ${hasTopper ? 'border-[#6d3b47] bg-[#f5eef0] ring-1 ring-[#6d3b47]' : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5]'}`}>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasTopper}
                   onChange={(e) => setHasTopper(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-pink-500 rounded cursor-pointer"
+                  className="mt-1 w-4 h-4 accent-[#6d3b47] rounded cursor-pointer"
                 />
                 <div>
-                  <span className="font-bold text-sm block text-slate-900">Topper Personalizados</span>
-                  <span className="text-xs text-pink-700 font-semibold block mt-0.5">Incluido en el pedido</span>
-                  <span className="text-[11px] text-slate-500 leading-tight block mt-1">
+                  <span className="font-bold text-sm block text-[#1f1e1c]">Topper Personalizados</span>
+                  <span className="text-xs text-[#6d3b47] font-semibold block mt-0.5">Incluido en el pedido</span>
+                  <span className="text-[11px] text-[#57534e] leading-tight block mt-1">
                     Cake topper temático con motivo de la fiesta (sin recargo en el desglose financiero)
                   </span>
                 </div>
               </label>
             </div>
 
-            {/* Opción 3: Otros especifique */}
-            <div className={`p-4 rounded-xl border transition-all cursor-pointer ${hasCustomTopper ? 'border-purple-400 bg-purple-50 ring-2 ring-purple-200' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+            <div className={`p-4 rounded-xl border transition-colors cursor-pointer ${hasCustomTopper ? 'border-[#6d3b47] bg-[#f5eef0] ring-1 ring-[#6d3b47]' : 'border-[#e3e0d8] bg-white hover:bg-[#faf8f5]'}`}>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasCustomTopper}
                   onChange={(e) => setHasCustomTopper(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-purple-500 rounded cursor-pointer"
+                  className="mt-1 w-4 h-4 accent-[#6d3b47] rounded cursor-pointer"
                 />
                 <div>
-                  <span className="font-bold text-sm block text-slate-900">Otros (Especifique)</span>
-                  <span className="text-xs text-purple-700 font-semibold block mt-0.5">Accesorio especial</span>
-                  <span className="text-[11px] text-slate-500 leading-tight block mt-1">
+                  <span className="font-bold text-sm block text-[#1f1e1c]">Otros (Especifique)</span>
+                  <span className="text-xs text-[#6d3b47] font-semibold block mt-0.5">Accesorio especial</span>
+                  <span className="text-[11px] text-[#57534e] leading-tight block mt-1">
                     Topper en acrílico, flores, corona o accesorio personalizado
                   </span>
                 </div>
@@ -756,10 +751,9 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             </div>
           </div>
 
-          {/* Topper text input removed as requested */}
           {hasCustomTopper && (
-            <div className="space-y-1.5 p-3.5 bg-purple-50/70 rounded-xl border border-purple-200 animate-in fade-in duration-200">
-              <label htmlFor={customTopperTextInputId} className="block text-xs font-bold text-purple-900">
+            <div className="space-y-1.5 p-3.5 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] animate-in fade-in duration-200">
+              <label htmlFor={customTopperTextInputId} className="block text-xs font-bold text-[#6d3b47]">
                 Especifique el Topper Deseado *:
               </label>
               <input
@@ -769,14 +763,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 value={customTopperText}
                 onChange={(e) => setCustomTopperText(e.target.value)}
                 placeholder="Ej: Topper acrílico dorado espejo / Corona de princesa / Figuras temáticas..."
-                className="w-full px-3 py-2 text-sm bg-white border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-400 focus:outline-none"
+                className="w-full px-3 py-2 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
               />
             </div>
           )}
 
           {/* Mensaje en el pastel */}
           <div className="space-y-2">
-            <label htmlFor={cakeMessageInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label htmlFor={cakeMessageInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
               Mensaje Escrito sobre el Pastel:
             </label>
             <input
@@ -785,13 +779,13 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               value={cakeMessage}
               onChange={(e) => setCakeMessage(e.target.value)}
               placeholder="Ej: ¡Feliz Cumpleaños Mamá!"
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
             />
           </div>
 
           {/* Líneas de Decoración */}
           <div className="space-y-2">
-            <label htmlFor={decorationNotesInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label htmlFor={decorationNotesInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
               Detalles de Decoración (Campo "Decoración" de la Nota):
             </label>
             <textarea
@@ -799,28 +793,28 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               rows={3}
               value={decorationNotes}
               onChange={(e) => setDecorationNotes(e.target.value)}
-              placeholder="Describa el diseño: colores predominantes (rosa pastel, celeste pastel), cobertura (Chantilly, Buttercream, Fondant), detalles de acabado..."
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none leading-relaxed"
+              placeholder="Describa el diseño: colores predominantes, cobertura (Chantilly, Buttercream, Fondant), detalles de acabado..."
+              className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none leading-relaxed"
             />
           </div>
         </div>
 
-        {/* SECTION 4: DATOS DEL CLIENTE Y FECHA DE ENTREGA (SOLO RETIRO EN TIENDA) */}
-        <div className="bg-white rounded-2xl border border-sky-100 p-6 md:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-sky-100 pb-4">
+        {/* SECTION 4: DATOS DEL CLIENTE Y FECHA DE ENTREGA */}
+        <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b border-[#ece9e2] pb-4">
             <div>
-              <h3 className="font-serif-title text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-xs font-bold">4</span>
+              <h3 className="font-serif-title text-xl font-bold text-[#1f1e1c] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#eef5f2] text-[#2d5649] flex items-center justify-center text-xs font-bold font-mono">4</span>
                 <span>Datos del Cliente & Retiro</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Impresión en el encabezado de la Nota de Pedido</p>
+              <p className="text-xs text-[#57534e] mt-1">Impresión en el encabezado de la Nota de Pedido</p>
             </div>
-            <User className="w-4 h-4 text-sky-500" />
+            <User className="w-4 h-4 text-[#3a6b5c]" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label htmlFor={customerNameInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={customerNameInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Sr. (es) - Nombre Completo *
               </label>
               <div className="relative">
@@ -831,14 +825,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Ej: Ing. Patricia Quezada"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
                 />
-                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <User className="w-4 h-4 text-[#78716c] absolute left-3 top-3" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={customerIdNumberInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={customerIdNumberInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 RUC / C.I. (Identificación)
               </label>
               <input
@@ -847,12 +841,12 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 value={customerIdNumber}
                 onChange={(e) => setCustomerIdNumber(e.target.value)}
                 placeholder="Ej: 1104829102"
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-mono"
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={customerPhoneInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={customerPhoneInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Teléfono / WhatsApp de Contacto *
               </label>
               <div className="relative">
@@ -863,24 +857,24 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="Ej: 0995639050"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none font-mono"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-mono"
                 />
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Phone className="w-4 h-4 text-[#78716c] absolute left-3 top-3" />
               </div>
             </div>
 
             {/* Modalidad de Entrega: Solo retiro en tienda */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Modalidad de Entrega
               </label>
-              <div className="p-3 bg-pink-50/60 rounded-xl border border-pink-200 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-pink-100 flex items-center justify-center text-pink-600 shrink-0">
+              <div className="p-3 bg-[#faf8f5] rounded-lg border border-[#e3e0d8] flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#f5eef0] flex items-center justify-center text-[#6d3b47] shrink-0">
                   <Store className="w-5 h-5" />
                 </div>
                 <div className="text-xs">
-                  <span className="font-bold text-slate-900 block">Retiro en Tienda (Local Central Loja)</span>
-                  <span className="text-slate-600 block text-[11px] leading-tight">
+                  <span className="font-bold text-[#1f1e1c] block">Retiro en Tienda (Local Central Loja)</span>
+                  <span className="text-[#57534e] block text-[11px] leading-tight">
                     18 de Noviembre 211-11 y Mercadillo · Sin costo de envío
                   </span>
                 </div>
@@ -891,7 +885,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
           {/* Date & Time */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
             <div className="space-y-2">
-              <label htmlFor="delivery-date-input" className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor="delivery-date-input" className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Fecha de Entrega:
               </label>
               <div className="relative">
@@ -902,14 +896,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   min={new Date().toISOString().split('T')[0]}
                   value={deliveryDate}
                   onChange={(e) => setDeliveryDate(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-300 focus:outline-none"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
                 />
-                <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Calendar className="w-4 h-4 text-[#78716c] absolute left-3 top-3" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={deliveryTimeInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label htmlFor={deliveryTimeInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Hora de Entrega:
               </label>
               <div className="relative">
@@ -919,66 +913,65 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   required
                   value={deliveryTime}
                   onChange={(e) => setDeliveryTime(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-[#faf8f5] border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#3a6b5c]/25 focus:border-[#3a6b5c] focus:outline-none"
                 />
-                <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Clock className="w-4 h-4 text-[#78716c] absolute left-3 top-3" />
               </div>
             </div>
           </div>
         </div>
 
         {/* SECTION 5: VALOR, ABONO PERSONALIZADO Y FORMAS DE PAGO CON Nº TRANSACCIÓN */}
-        <div className="bg-white rounded-2xl border border-pink-100 p-6 md:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-pink-100 pb-4">
+        <div className="bg-white rounded-xl border border-[#e3e0d8] p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b border-[#ece9e2] pb-4">
             <div>
-              <h3 className="font-serif-title text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs font-bold">5</span>
+              <h3 className="font-serif-title text-xl font-bold text-[#1f1e1c] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#f5eef0] text-[#6d3b47] flex items-center justify-center text-xs font-bold font-mono">5</span>
                 <span>Desglose Financiero & Pago</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Abono personalizado y comprobante de transacción oficial</p>
+              <p className="text-xs text-[#57534e] mt-1">Abono personalizado y comprobante de transacción oficial</p>
             </div>
-            <div className="flex items-center gap-1.5 text-sky-700 text-xs font-semibold bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">
-              <ShieldCheck className="w-4 h-4 text-sky-500" />
+            <div className="flex items-center gap-1.5 text-[#2d5649] text-xs font-medium">
+              <ShieldCheck className="w-4 h-4 text-[#3a6b5c]" />
               <span>Transacción Protegida</span>
             </div>
           </div>
 
-          {/* Pricing Ledger matching receipt (Sin topper en desglose financiero, Valor total con MÁXIMO REALCE PERSONALIZADO) */}
-          <div className="bg-gradient-to-br from-pink-50/40 to-sky-50/40 rounded-2xl border-2 border-pink-200/90 p-5 space-y-5">
+          {/* Pricing Ledger */}
+          <div className="bg-[#faf8f5] rounded-xl border border-[#e3e0d8] p-5 space-y-5">
             {/* Detalle del Pedido */}
-            <div className="flex justify-between items-center text-sm text-slate-700 bg-white/90 p-3.5 rounded-xl border border-pink-100 shadow-2xs">
+            <div className="flex justify-between items-center text-sm text-[#44403c] bg-white p-3.5 rounded-lg border border-[#e3e0d8]">
               <div>
-                <span className="font-bold text-slate-900">Pastel artesanal (Masa {dough === 'Otra' ? (customDoughText || 'Otra') : dough})</span>
-                <span className="text-xs text-slate-500 block mt-0.5">
+                <span className="font-bold text-[#1f1e1c]">Pastel artesanal (Masa {dough === 'Otra' ? (customDoughText || 'Otra') : dough})</span>
+                <span className="text-xs text-[#57534e] block mt-0.5">
                   {portions > 100 ? '+ de 100 porciones contratadas' : `${portions} porciones contratadas`} · {cakeCount} {cakeCount === 1 ? 'pastel' : 'pasteles'}
                 </span>
               </div>
-              <span className="text-xs font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200">
+              <span className="text-xs font-semibold text-[#6d3b47]">
                 Masa Seleccionada
               </span>
             </div>
 
             {hasEdiblePaper && (
-              <div className="flex justify-between items-center text-sm text-slate-700 bg-white/90 p-3 rounded-xl border border-pink-100 shadow-2xs">
-                <span className="font-medium text-slate-800">Lámina de arroz comestible (Papel):</span>
-                <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">Incluido en Pedido</span>
+              <div className="flex justify-between items-center text-sm text-[#44403c] bg-white p-3 rounded-lg border border-[#e3e0d8]">
+                <span className="font-medium text-[#1f1e1c]">Lámina de arroz comestible (Papel):</span>
+                <span className="text-xs font-semibold text-[#2d5649]">Incluido en Pedido</span>
               </div>
             )}
 
             {/* VALOR TOTAL DEL PEDIDO - MÁXIMO REALCE PERSONALIZADO (MANUAL) */}
-            <div className="p-5 sm:p-6 bg-white rounded-2xl border-2 border-pink-500 shadow-lg ring-4 ring-pink-100/90 space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pink-100 pb-3">
-                <label htmlFor={totalValueInputId} className="block text-sm sm:text-base font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-pink-500 animate-pulse"></span>
-                  <span>VALOR TOTAL DEL PEDIDO ($ USD) *:</span>
+            <div className="p-5 sm:p-6 bg-white rounded-xl border-2 border-[#6d3b47] space-y-3.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece9e2] pb-3">
+                <label htmlFor={totalValueInputId} className="block text-sm sm:text-base font-bold uppercase tracking-wider text-[#1f1e1c]">
+                  Valor Total del Pedido ($ USD) *:
                 </label>
-                <span className="text-xs font-black text-pink-700 bg-pink-100 px-3.5 py-1 rounded-full uppercase border border-pink-300 shadow-2xs tracking-wider">
-                  ★ VALOR PERSONALIZADO (MANUAL)
+                <span className="text-xs font-bold text-[#6d3b47] uppercase tracking-wider">
+                  Valor Personalizado (Manual)
                 </span>
               </div>
 
               <div className="relative">
-                <span className="absolute left-4 top-3 text-3xl font-black text-pink-600 select-none">$</span>
+                <span className="absolute left-4 top-3 text-3xl font-bold text-[#6d3b47] select-none font-mono">$</span>
                 <input
                   id={totalValueInputId}
                   type="number"
@@ -990,34 +983,34 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     setHasManuallyEditedTotal(true);
                     setTotalValue(Math.max(0, Number(e.target.value)));
                   }}
-                  className="w-full pl-12 pr-5 py-3.5 text-2xl sm:text-4xl font-black font-mono text-slate-900 bg-pink-50/20 border-2 border-pink-400 rounded-xl focus:ring-4 focus:ring-pink-300 focus:border-pink-600 focus:outline-none transition-all shadow-inner"
+                  className="w-full pl-12 pr-5 py-3.5 text-2xl sm:text-4xl font-bold font-mono text-[#1f1e1c] bg-[#faf8f5] border border-[#cbbbc0] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/30 focus:border-[#6d3b47] focus:outline-none transition-colors"
                   placeholder="0.00"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 bg-gradient-to-r from-pink-50 to-pink-100/60 p-3 rounded-xl border border-pink-200">
-                <span className="font-bold text-pink-950">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#44403c] bg-[#f5eef0] p-3 rounded-lg border border-[#e2cfd4]">
+                <span className="font-medium text-[#542136]">
                   Monto total acordado con el cliente para este pedido (ingresado manualmente)
                 </span>
-                <span className="font-mono font-black text-slate-900 text-lg">
+                <span className="font-mono font-bold text-[#1f1e1c] text-base">
                   ${totalValue.toFixed(2)} USD
                 </span>
               </div>
             </div>
 
-            {/* Deposit choice (Únicamente opción personalizada de valor, sin 50%) */}
-            <div className="pt-2 border-t border-dashed border-pink-200 space-y-3">
+            {/* Deposit choice */}
+            <div className="pt-2 border-t border-dashed border-[#d6d1c7] space-y-3">
               <div className="flex items-center justify-between">
-                <label htmlFor={customDepositInputId} className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                <label htmlFor={customDepositInputId} className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                   Abono / Anticipo Personalizado ($ USD) *:
                 </label>
-                <span className="text-[11px] font-bold text-pink-700 bg-pink-50 px-2.5 py-0.5 rounded-full border border-pink-200">
+                <span className="text-[11px] font-semibold text-[#6d3b47]">
                   Monto Libre
                 </span>
               </div>
 
               <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-base font-bold text-pink-600">$</span>
+                <span className="absolute left-3.5 top-2.5 text-base font-bold text-[#6d3b47] font-mono">$</span>
                 <input
                   id={customDepositInputId}
                   type="number"
@@ -1026,22 +1019,22 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   step="0.5"
                   value={customDeposit}
                   onChange={(e) => setCustomDeposit(Math.max(0, Number(e.target.value)))}
-                  className="w-full pl-9 pr-4 py-2.5 text-base font-bold font-mono text-slate-900 bg-white border border-pink-300 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none"
+                  className="w-full pl-9 pr-4 py-2.5 text-base font-bold font-mono text-[#1f1e1c] bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none"
                   placeholder="0.00"
                 />
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[11px] text-slate-500 mr-1">Montos rápidos de abono:</span>
+                <span className="text-[11px] text-[#57534e] mr-1">Montos rápidos de abono:</span>
                 {[10, 15, 20, 25, 30, 40, 50].filter(v => v < totalValue).map((quickVal) => (
                   <button
                     key={quickVal}
                     type="button"
                     onClick={() => setCustomDeposit(quickVal)}
-                    className={`px-2.5 py-1 text-xs rounded-md font-mono font-semibold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 text-xs rounded-md font-mono font-semibold transition-colors cursor-pointer ${
                       customDeposit === quickVal
-                        ? 'bg-pink-600 text-white shadow-xs'
-                        : 'bg-white hover:bg-pink-50 text-slate-700 border border-slate-200'
+                        ? 'bg-[#6d3b47] text-white'
+                        : 'bg-white hover:bg-[#efece6] text-[#44403c] border border-[#e3e0d8]'
                     }`}
                   >
                     ${quickVal}
@@ -1050,37 +1043,37 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 <button
                   type="button"
                   onClick={() => setCustomDeposit(totalValue)}
-                  className={`px-2.5 py-1 text-xs rounded-md font-mono font-semibold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs rounded-md font-mono font-semibold transition-colors cursor-pointer ${
                     customDeposit === totalValue
-                      ? 'bg-sky-600 text-white shadow-xs'
-                      : 'bg-white hover:bg-sky-50 text-sky-800 border border-sky-200'
+                      ? 'bg-[#3a6b5c] text-white'
+                      : 'bg-white hover:bg-[#eef5f2] text-[#2d5649] border border-[#c8ded6]'
                   }`}
                 >
                   Total (${totalValue.toFixed(2)})
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-500 leading-snug">
-                El valor restante de <strong className="text-slate-800">${balanceDue.toFixed(2)}</strong> queda registrado como saldo a liquidar al retirar el pastel en tienda.
+              <p className="text-[11px] text-[#57534e] leading-snug">
+                El valor restante de <strong className="text-[#1f1e1c] font-mono">${balanceDue.toFixed(2)}</strong> queda registrado como saldo a liquidar al retirar el pastel en tienda.
               </p>
             </div>
 
             {/* Summary strip of Abono and Saldo */}
-            <div className="p-3 bg-slate-900 text-white rounded-lg flex items-center justify-between text-xs font-mono">
+            <div className="p-3.5 bg-[#292524] text-white rounded-lg flex items-center justify-between text-xs font-mono">
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase">Abono a Pagar Ahora:</span>
-                <span className="text-base font-bold text-pink-300">${depositPaid.toFixed(2)}</span>
+                <span className="text-[#a8a29e] block text-[10px] uppercase font-sans">Abono a Pagar Ahora:</span>
+                <span className="text-base font-bold text-[#f3d5dc]">${depositPaid.toFixed(2)}</span>
               </div>
               <div className="text-right">
-                <span className="text-slate-400 block text-[10px] uppercase">Saldo Pendiente al Retirar:</span>
-                <span className="text-base font-bold text-sky-300">${balanceDue.toFixed(2)}</span>
+                <span className="text-[#a8a29e] block text-[10px] uppercase font-sans">Saldo Pendiente al Retirar:</span>
+                <span className="text-base font-bold text-[#bce0d4]">${balanceDue.toFixed(2)}</span>
               </div>
             </div>
           </div>
 
           {/* Formas de Pago Oficiales con Número de Transacción */}
           <div className="space-y-4">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
               Forma de Pago Oficial:
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1096,19 +1089,19 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                         setPaymentReference(method.placeholderTx);
                       }
                     }}
-                    className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer relative ${
+                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer relative ${
                       isSelected
-                        ? 'border-pink-500 bg-gradient-to-br from-pink-500 to-pink-600 text-white shadow-md shadow-pink-500/20'
-                        : 'border-slate-200 bg-slate-50 hover:bg-pink-50/50 text-slate-800'
+                        ? 'border-[#6d3b47] bg-[#6d3b47] text-white'
+                        : 'border-[#e3e0d8] bg-[#faf8f5] hover:bg-[#efece6] text-[#1f1e1c]'
                     }`}
                   >
                     <span className="font-bold text-xs uppercase block tracking-wider">{method.name}</span>
-                    <span className={`text-[11px] block mt-1 ${isSelected ? 'text-pink-100' : 'text-slate-500'}`}>
+                    <span className={`text-[11px] block mt-1 ${isSelected ? 'text-[#f3d5dc]' : 'text-[#57534e]'}`}>
                       {method.desc}
                     </span>
                     {isSelected && (
-                      <div className="absolute top-2.5 right-2.5 bg-white text-pink-600 rounded-full p-0.5">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <div className="absolute top-2.5 right-2.5 bg-white text-[#6d3b47] rounded-full p-0.5">
+                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                       </div>
                     )}
                   </button>
@@ -1116,14 +1109,14 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
               })}
             </div>
 
-            {/* Campo obligatorio de Número de Transacción de cada banco o caja */}
-            <div className="p-4 bg-sky-50/70 rounded-xl border border-sky-200 space-y-2.5 animate-in fade-in duration-150">
+            {/* Campo obligatorio de Número de Transacción */}
+            <div className="p-4 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] space-y-2.5 animate-in fade-in duration-150">
               <div className="flex items-center justify-between">
-                <label htmlFor={paymentReferenceInputId} className="block text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-sky-600" />
+                <label htmlFor={paymentReferenceInputId} className="block text-xs font-bold text-[#1f1e1c] uppercase tracking-wide flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-[#3a6b5c]" />
                   <span>Número de Transacción / Comprobante de Pago *:</span>
                 </label>
-                <span className="text-[10px] font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded uppercase">
+                <span className="text-[11px] font-semibold text-[#2d5649] uppercase">
                   {PAYMENT_METHODS_LIST.find(p => p.id === paymentMethod)?.bankLabel || 'Bancario'}
                 </span>
               </div>
@@ -1134,29 +1127,29 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 value={paymentReference}
                 onChange={(e) => setPaymentReference(e.target.value)}
                 placeholder={`Ej: ${PAYMENT_METHODS_LIST.find(p => p.id === paymentMethod)?.placeholderTx || '123456789'}`}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-sky-300 rounded-xl focus:ring-2 focus:ring-sky-400 focus:outline-none font-mono font-bold text-slate-900"
+                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#3a6b5c]/25 focus:border-[#3a6b5c] focus:outline-none font-mono font-bold text-[#1f1e1c]"
               />
-              <p className="text-[11px] text-slate-600">
+              <p className="text-[11px] text-[#57534e]">
                 Ingrese el número de transacción o comprobante emitido por el sistema de <strong>{PAYMENT_METHODS_LIST.find(p => p.id === paymentMethod)?.name}</strong> para asentar en el registro oficial.
               </p>
             </div>
           </div>
 
           {/* Bakery Policy Box */}
-          <div className="p-3.5 bg-pink-50/70 rounded-xl border border-pink-200 text-xs text-slate-700 space-y-2">
-            <div className="flex items-center gap-2 font-bold text-slate-900">
-              <AlertTriangle className="w-4 h-4 text-pink-600 shrink-0" />
+          <div className="p-3.5 bg-[#fef7ec] rounded-xl border border-[#f3dfc1] text-xs text-[#44403c] space-y-2">
+            <div className="flex items-center gap-2 font-bold text-[#9a5b13]">
+              <AlertTriangle className="w-4 h-4 text-[#9a5b13] shrink-0" />
               <span>Condiciones Oficiales de la Nota de Pedido:</span>
             </div>
             <p className="text-[11px] leading-relaxed">
               {BAKERY_INFO.legalWarning}
             </p>
-            <label className="flex items-center gap-2 pt-1 font-semibold text-slate-900 cursor-pointer">
+            <label className="flex items-center gap-2 pt-1 font-semibold text-[#1f1e1c] cursor-pointer">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="w-4 h-4 accent-pink-500 rounded cursor-pointer"
+                className="w-4 h-4 accent-[#6d3b47] rounded cursor-pointer"
               />
               <span className="text-xs">He leído y acepto los términos de anticipo y entrega.</span>
             </label>
@@ -1167,7 +1160,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
             <button
               type="submit"
               disabled={isProcessingPayment}
-              className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-[#f45b96] via-[#ec4899] to-[#00b4d8] hover:opacity-95 active:scale-[0.99] text-white font-bold text-base flex items-center justify-center gap-2 shadow-md shadow-[#f45b96]/25 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full py-4 px-6 rounded-xl bg-[#6d3b47] hover:bg-[#572d37] active:scale-[0.99] text-white font-bold text-base flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {isProcessingPayment ? (
                 <>
@@ -1182,7 +1175,7 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                 </>
               )}
             </button>
-            <p className="text-center text-[11px] text-slate-500 mt-2">
+            <p className="text-center text-[11px] text-[#57534e] mt-2">
               Se emitirá el talón oficial de <strong>La Viña Dulce</strong> con número de serie único y copia para taller.
             </p>
           </div>
@@ -1191,58 +1184,56 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
 
       {/* Modal: Opción de enviar el recibo al WhatsApp del cliente al generar la nota oficial */}
       {completedOrderModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 no-print">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-pink-200 text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Decorative top accent with pastel pink and sky blue */}
-            <div className="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-pink-400 via-pink-300 to-sky-400" />
-            
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 no-print">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-[#e3e0d8] text-center relative overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="absolute top-0 left-0 right-0 h-2 bg-[#6d3b47]" />
+
             <button
               type="button"
               onClick={() => {
                 onViewReceipt(completedOrderModal);
                 setCompletedOrderModal(null);
               }}
-              className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full text-[#78716c] hover:text-[#1f1e1c] hover:bg-[#f6f5f1] transition-colors cursor-pointer"
               title="Cerrar y ver nota de pedido"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* Official Bakery Logo Emblem in celebration modal */}
-            <div className="w-16 h-16 mx-auto mt-2 mb-3 rounded-2xl bg-white p-2 shadow-sm border border-pink-200 flex items-center justify-center">
+            <div className="w-16 h-16 mx-auto mt-2 mb-3 rounded-xl bg-[#faf8f5] p-2 border border-[#e3e0d8] flex items-center justify-center">
               <BakeryLogo variant="icon" size="sm" />
             </div>
 
-            <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#2d5649]">
               ¡Nota de Pedido Oficial Generada!
             </div>
 
-            <h3 className="font-serif-title text-2xl font-bold text-slate-900 mt-2">
+            <h3 className="font-serif-title text-2xl font-bold text-[#1f1e1c] mt-1">
               Nº {completedOrderModal.orderNumber}
             </h3>
-            
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              El pedido para <strong>{completedOrderModal.customer.name}</strong> ha sido registrado en el sistema oficial con anticipo de <strong>${completedOrderModal.financials.depositPaid.toFixed(2)}</strong>.
+
+            <p className="text-xs text-[#57534e] mt-1.5 leading-relaxed">
+              El pedido para <strong>{completedOrderModal.customer.name}</strong> ha sido registrado en el sistema oficial con anticipo de <strong className="font-mono">${completedOrderModal.financials.depositPaid.toFixed(2)}</strong>.
             </p>
 
             {/* WhatsApp Option Card */}
-            <div className="my-5 p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-left space-y-2.5">
+            <div className="my-5 p-4 rounded-xl bg-[#eef5f2] border border-[#c8ded6] text-left space-y-2.5">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-[#3a6b5c] text-white flex items-center justify-center shrink-0">
                   <MessageCircle className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-emerald-950 block">
+                  <span className="text-xs font-bold text-[#1f1e1c] block">
                     ¿Enviar recibo al WhatsApp del cliente?
                   </span>
-                  <span className="text-[10px] text-emerald-700">
+                  <span className="text-[10px] text-[#2d5649]">
                     Envío instantáneo del comprobante digital y resumen oficial
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1 pt-1">
-                <label className="block text-[10px] font-bold text-emerald-900 uppercase tracking-wider">
+                <label className="block text-[10px] font-bold text-[#2d5649] uppercase tracking-wider">
                   Número de WhatsApp del Cliente:
                 </label>
                 <div className="relative">
@@ -1251,16 +1242,15 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     value={modalPhone}
                     onChange={(e) => setModalPhone(e.target.value)}
                     placeholder="Ej: 0995639050"
-                    className="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl text-xs font-mono font-bold text-emerald-950 focus:ring-2 focus:ring-emerald-400 focus:outline-none"
+                    className="w-full px-3 py-2 bg-white border border-[#b4d1c7] rounded-lg text-xs font-mono font-bold text-[#1f1e1c] focus:ring-2 focus:ring-[#3a6b5c]/30 focus:outline-none"
                   />
-                  <Phone className="w-3.5 h-3.5 text-emerald-600 absolute right-3 top-2.5 pointer-events-none" />
+                  <Phone className="w-3.5 h-3.5 text-[#3a6b5c] absolute right-3 top-2.5 pointer-events-none" />
                 </div>
               </div>
             </div>
 
             {/* Action buttons */}
             <div className="space-y-2.5">
-              {/* Primary WhatsApp Action */}
               <button
                 type="button"
                 onClick={() => {
@@ -1275,13 +1265,12 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                   onViewReceipt(finalOrder);
                   setCompletedOrderModal(null);
                 }}
-                className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 px-4 bg-[#3a6b5c] hover:bg-[#2d5649] active:scale-[0.98] text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Enviar Recibo al WhatsApp del Cliente</span>
               </button>
 
-              {/* Point of Sale Thermal Print Actions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1295,34 +1284,33 @@ export const CakeBuilder: React.FC<CakeBuilderProps> = ({ onOrderCreated, onView
                     };
                     printThermalViaBrowser(finalOrder, '80mm', 'all');
                   }}
-                  className="py-3 px-3 bg-pink-600 hover:bg-pink-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-pink-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-3 px-3 bg-[#6d3b47] hover:bg-[#572d37] active:scale-[0.98] text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   title="Imprimir ticket en impresora térmica de punto de venta"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Imprimir Ticket POS (80mm)</span>
+                  <span>Imprimir Ticket POS (Corto)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsPosModalOpen(true)}
-                  className="py-3 px-3 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="py-3 px-3 bg-[#faf8f5] hover:bg-[#efece6] text-[#1f1e1c] border border-[#d6d1c7] font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   title="Opciones avanzadas y conexión Bluetooth / USB"
                 >
-                  <Settings2 className="w-4 h-4 text-sky-600" />
+                  <Settings2 className="w-4 h-4 text-[#6d3b47]" />
                   <span>Conectar POS / Opciones</span>
                 </button>
               </div>
 
-              {/* View Full Sheet / A4 */}
               <button
                 type="button"
                 onClick={() => {
                   onViewReceipt(completedOrderModal);
                   setCompletedOrderModal(null);
                 }}
-                className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-[#f6f5f1] hover:bg-[#efece6] text-[#44403c] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <FileText className="w-4 h-4 text-slate-500" />
+                <FileText className="w-4 h-4 text-[#78716c]" />
                 <span>Ver Nota de Pedido Oficial (Talón Físico A4)</span>
               </button>
             </div>

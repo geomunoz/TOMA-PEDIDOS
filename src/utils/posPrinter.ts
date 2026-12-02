@@ -47,7 +47,9 @@ export interface GenericSerialPort {
 }
 
 /**
- * Generate plain text receipt for thermal POS printers (32 columns for 58mm, 42-48 columns for 80mm)
+/**
+ * Generate plain text receipt for thermal POS printers (32 columns for 58mm, 42 columns for 80mm)
+ * Compact & space-saving: concise headers, direct cake specs, minimal spacing
  */
 export function generatePosPlainText(order: Order, width: PosPaperWidth = '80mm', type: PosTicketType = 'all'): string {
   const cols = width === '80mm' ? 42 : 32;
@@ -66,94 +68,120 @@ export function generatePosPlainText(order: Order, width: PosPaperWidth = '80mm'
     return left + ' '.repeat(space) + right;
   };
 
-  let out = '';
+  const payLabelMap: Record<string, string> = {
+    efectivo: 'EFECTIVO',
+    ahorita: 'AHORITA B. LOJA',
+    deuna: 'DE UNA B. PICHINCHA',
+    pago_mego: 'PAGO MEGO',
+    jep_fast: 'JEP FAST'
+  };
 
-  const renderSlip = (isCustomer: boolean) => {
+  // 1. TICKET CLIENTE - CORTO Y SENCILLO (Ahorro de papel)
+  const renderCustomerTicket = (): string => {
     let slip = '';
     slip += center('LA VIÑA DULCE') + '\n';
-    slip += center('PASTELERIA & PANADERIA') + '\n';
-    slip += center('TOMA PEDIDOS OFICIAL') + '\n';
-    slip += center('Loja - Ecuador') + '\n';
-    slip += center(`Dir: ${BAKERY_INFO.address}`) + '\n';
-    slip += center(`Tel: ${BAKERY_INFO.phone}`) + '\n';
+    slip += center('TOMA PEDIDOS · Tel: 0995639050') + '\n';
     slip += line + '\n';
 
-    slip += center(isCustomer ? '*** COPIA CLIENTE ***' : '*** CONTROL DE TALLER / COCINA ***') + '\n';
-    slip += row('NOTA DE PEDIDO Nº:', order.orderNumber) + '\n';
-    slip += row('FECHA PEDIDO:', order.createdAt || new Date().toISOString().slice(0, 10)) + '\n';
-    slip += row('ESTADO:', order.status.toUpperCase().replace('_', ' ')) + '\n';
-    slip += dashed + '\n';
-
-    slip += 'DATOS DEL CLIENTE:\n';
-    slip += ` Sr.(a): ${order.customer.name}\n`;
-    slip += ` CI/RUC: ${order.customer.idNumber || 'Consumidor Final'}\n`;
-    slip += ` Tel: ${order.customer.phone}\n`;
-    slip += ` Entrega: Retiro en Tienda\n`;
-    slip += dashed + '\n';
-
-    slip += 'ENTREGA CONVENIDA:\n';
-    slip += row('FECHA:', order.deliveryDate) + '\n';
-    slip += row('HORA:', `${order.deliveryTime} hrs`) + '\n';
-    slip += dashed + '\n';
-
-    slip += 'DETALLES DEL PASTEL:\n';
-    slip += row('Cantidad Pasteles:', `${order.cake.cakeCount} un.`) + '\n';
-    slip += row('Porciones Totales:', `${order.cake.portions} personas`) + '\n';
-    slip += row('Motivo:', order.cake.occasion) + '\n';
-    slip += row('Masa:', order.cake.dough === 'Otra' ? (order.cake.customDoughText || 'Otra') : order.cake.dough) + '\n';
-    slip += row('Forma:', order.cake.shape) + '\n';
-    slip += ` Moldes: ${order.cake.moldType || 'Estándar'}\n`;
-    slip += ` Rellenos: ${order.cake.fillings.join(', ')}\n`;
-    if (order.cake.hasEdiblePaper) {
-      slip += ' - Con Lámina Comestible (Papel arroz)\n';
+    slip += row('TICKET CLIENTE', `PEDIDO #${order.orderNumber}`) + '\n';
+    slip += row('ENTREGA:', `${order.deliveryDate} ${order.deliveryTime}`) + '\n';
+    slip += `Cliente: ${order.customer.name}\n`;
+    if (order.customer.phone) {
+      slip += `Teléf: ${order.customer.phone}\n`;
     }
-    if (order.cake.hasTopper) {
-      slip += ' - Con Topper Personalizado incluido\n';
+    slip += dashed + '\n';
+
+    // Resumen compacto del pastel
+    const doughName = order.cake.dough === 'Otra' ? (order.cake.customDoughText || 'Otra') : order.cake.dough;
+    slip += `${order.cake.cakeCount} pastel(es) · ${order.cake.portions} porc. · ${order.cake.shape}\n`;
+    slip += `Masa: ${doughName}\n`;
+    if (order.cake.fillings.length > 0) {
+      slip += `Relleno: ${order.cake.fillings.join(', ')}\n`;
+    }
+    if (order.cake.moldType) {
+      slip += `Molde(s): ${order.cake.moldType}\n`;
+    }
+    if (order.cake.hasEdiblePaper || order.cake.hasTopper || order.cake.hasCustomTopper) {
+      const extras = [
+        order.cake.hasEdiblePaper ? 'Papel arroz' : '',
+        order.cake.hasTopper ? 'Topper' : '',
+        order.cake.hasCustomTopper ? (order.cake.customTopperText || 'Otro topper') : ''
+      ].filter(Boolean).join(', ');
+      slip += `Extras: ${extras}\n`;
     }
     if (order.cake.cakeMessage) {
-      slip += ` Letrero: "${order.cake.cakeMessage}"\n`;
-    }
-    if (order.cake.decorationNotes) {
-      slip += ` Obs. Deco: ${order.cake.decorationNotes}\n`;
+      slip += `Msg: "${order.cake.cakeMessage}"\n`;
     }
     slip += dashed + '\n';
 
-    slip += 'LIQUIDACION FINANCIERA (USD):\n';
-    slip += row('VALOR TOTAL:', `$${order.financials.totalValue.toFixed(2)}`) + '\n';
-    slip += row('ANTICIPO / ABONO:', `-$${order.financials.depositPaid.toFixed(2)}`) + '\n';
+    // Desglose financiero
+    slip += row('TOTAL:', `$${order.financials.totalValue.toFixed(2)}`) + '\n';
+    slip += row('ABONO:', `-$${order.financials.depositPaid.toFixed(2)}`) + '\n';
     slip += line + '\n';
     slip += row('>>> SALDO PENDIENTE:', `$${order.financials.balanceDue.toFixed(2)}`) + '\n';
     slip += line + '\n';
 
-    const payLabelMap: Record<string, string> = {
-      efectivo: 'EFECTIVO',
-      ahorita: 'AHORITA BANCO DE LOJA',
-      deuna: 'DE UNA BANCO PICHINCHA',
-      pago_mego: 'PAGO MEGO',
-      jep_fast: 'JEP FAST'
-    };
-    slip += row('Forma de Pago:', payLabelMap[order.financials.paymentMethod] || 'TRANSFERENCIA') + '\n';
-    slip += row('Nº Transacción:', order.financials.paymentReference || 'N/A') + '\n';
-    slip += dashed + '\n';
-
-    slip += center('RETIRO OBLIGATORIO EN TIENDA:') + '\n';
-    slip += center('18 de Noviembre 211-11 y Mercadillo') + '\n';
-    slip += center('Presentar este ticket o comprobante digital') + '\n';
-    slip += dashed + '\n';
-    slip += center('¡Gracias por su preferencia!') + '\n';
-    slip += center('La Viña Dulce · Pasión por el Sabor') + '\n';
-    slip += '\n\n';
+    const payName = payLabelMap[order.financials.paymentMethod] || 'TRANSFERENCIA';
+    slip += `Pago: ${payName}${order.financials.paymentReference ? ` (Ref: ${order.financials.paymentReference})` : ''}\n`;
+    slip += center('Retiro en Tienda (Loja)') + '\n';
+    slip += center('¡Gracias por su compra!') + '\n';
     return slip;
   };
 
+  // 2. COMANDA DE PRODUCCION / TALLER - DIRECTA Y SIN RELLENOS INNECESARIOS
+  const renderKitchenComanda = (): string => {
+    let slip = '';
+    slip += line + '\n';
+    slip += center('*** COMANDA DE PRODUCCION ***') + '\n';
+    slip += row(`PEDIDO #${order.orderNumber}`, order.deliveryDate) + '\n';
+    slip += row('HORA ENTREGA:', `${order.deliveryTime} hrs`) + '\n';
+    slip += line + '\n';
+
+    slip += `CLIENTE: ${order.customer.name} (${order.customer.phone})\n`;
+    slip += row(`PASTELES: ${order.cake.cakeCount}`, `PORCIONES: ${order.cake.portions}`) + '\n';
+    if (order.cake.moldType) {
+      slip += `MOLDE(S): ${order.cake.moldType}\n`;
+    }
+    const doughName = order.cake.dough === 'Otra' ? (order.cake.customDoughText || 'Otra') : order.cake.dough;
+    slip += `MASA: ${doughName} | FORMA: ${order.cake.shape}\n`;
+    if (order.cake.fillings.length > 0) {
+      slip += `RELLENOS: ${order.cake.fillings.join(', ')}\n`;
+    }
+    if (order.cake.hasEdiblePaper || order.cake.hasTopper || order.cake.hasCustomTopper) {
+      const extras = [
+        order.cake.hasEdiblePaper ? 'Papel Comestible' : '',
+        order.cake.hasTopper ? 'Topper Personalizado' : '',
+        order.cake.hasCustomTopper ? `Otro: ${order.cake.customTopperText || ''}` : ''
+      ].filter(Boolean).join(' | ');
+      slip += `EXTRAS: ${extras}\n`;
+    }
+    if (order.cake.cakeMessage) {
+      slip += `LETRERO: "${order.cake.cakeMessage}"\n`;
+    }
+    if (order.cake.decorationNotes) {
+      slip += `DECO: ${order.cake.decorationNotes}\n`;
+    }
+    slip += dashed + '\n';
+
+    if (order.financials.balanceDue > 0) {
+      slip += row('>>> COBRAR AL ENTREGAR:', `$${order.financials.balanceDue.toFixed(2)}`) + '\n';
+    } else {
+      slip += center('>>> PAGADO TOTALMENTE (SALDO: $0.00) <<<') + '\n';
+    }
+    slip += line + '\n';
+    return slip;
+  };
+
+  let out = '';
+
   if (type === 'all' || type === 'customer') {
-    out += renderSlip(true);
+    out += renderCustomerTicket();
   }
   if (type === 'all') {
-    out += center('--- CORTE DE TICKET ---') + '\n\n\n';
+    out += '\n' + center('- - - CORTE DE TICKET - - -') + '\n\n';
   }
   if (type === 'all' || type === 'kitchen') {
-    out += renderSlip(false);
+    out += renderKitchenComanda();
   }
 
   return out;
@@ -271,13 +299,14 @@ export async function connectSerialPrinter(): Promise<{
 }
 
 /**
- * Print via direct iframe with specialized thermal CSS (Universal POS print)
+ * Print via direct iframe with specialized compact thermal CSS (Universal POS print)
+ * Paper-saving layout: tight line-height, zero superfluous margins, no mock barcodes
  */
 export function printThermalViaBrowser(order: Order, width: PosPaperWidth = '80mm', type: PosTicketType = 'all'): void {
   const plainText = generatePosPlainText(order, width, type);
-  const widthPx = width === '80mm' ? '300px' : '220px';
+  const widthPx = width === '80mm' ? '280px' : '205px';
 
-  const printWindow = window.open('', '_blank', 'width=450,height=600');
+  const printWindow = window.open('', '_blank', 'width=420,height=520');
   if (!printWindow) {
     window.print();
     return;
@@ -288,7 +317,7 @@ export function printThermalViaBrowser(order: Order, width: PosPaperWidth = '80m
     <html>
       <head>
         <meta charset="utf-8" />
-        <title>Ticket POS - Nota Nº ${order.orderNumber}</title>
+        <title>Ticket POS - #${order.orderNumber}</title>
         <style>
           @page {
             size: ${width === '80mm' ? '80mm auto' : '58mm auto'};
@@ -301,35 +330,24 @@ export function printThermalViaBrowser(order: Order, width: PosPaperWidth = '80m
           }
           body {
             font-family: 'Courier New', Courier, monospace;
-            font-size: ${width === '80mm' ? '12px' : '10px'};
-            line-height: 1.25;
+            font-size: ${width === '80mm' ? '11px' : '9.5px'};
+            line-height: 1.15;
             color: #000;
             background: #fff;
             width: ${widthPx};
             margin: 0 auto;
-            padding: 8px;
+            padding: 2px 4px;
             white-space: pre-wrap;
             word-wrap: break-word;
           }
           .ticket-wrapper {
             width: 100%;
           }
-          .barcode-mock {
-            text-align: center;
-            font-family: monospace;
-            letter-spacing: 4px;
-            font-weight: bold;
-            margin: 8px 0;
-            padding: 4px;
-            border-top: 1px dashed #000;
-            border-bottom: 1px dashed #000;
-          }
         </style>
       </head>
       <body>
         <div class="ticket-wrapper">
 ${escapeHtml(plainText)}
-          <div class="barcode-mock">||| | |||| || ||| || ||||</div>
         </div>
         <script>
           window.onload = function() {
@@ -337,7 +355,7 @@ ${escapeHtml(plainText)}
             window.print();
             setTimeout(function() {
               window.close();
-            }, 1000);
+            }, 800);
           };
         </script>
       </body>

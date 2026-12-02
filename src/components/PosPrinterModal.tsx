@@ -150,27 +150,27 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-pink-200 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#1f1e1c]/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-200">
+      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[#e3e0d8] overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-pink-50 via-white to-sky-50 border-b border-pink-200 flex items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 bg-[#faf8f5] border-b border-[#e3e0d8] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-[#00b4d8] text-white flex items-center justify-center shadow-md shadow-pink-500/20 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#6d3b47] text-white flex items-center justify-center shrink-0">
               <Printer className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-pink-700 bg-pink-100 px-2.5 py-0.5 rounded-full uppercase border border-pink-200">
+                <span className="text-[11px] font-bold text-[#6d3b47] bg-[#f5eef0] px-2.5 py-0.5 rounded uppercase border border-[#e2cfd4]">
                   Punto de Venta · POS
                 </span>
-                <span className="text-[11px] font-bold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full uppercase border border-sky-200">
+                <span className="text-[11px] font-bold text-[#2d5649] bg-[#eef5f2] px-2.5 py-0.5 rounded uppercase border border-[#c8ded6]">
                   Ticket Térmico
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1">
+              <h2 className="font-serif-title text-xl sm:text-2xl font-bold text-[#1f1e1c] tracking-tight mt-1">
                 Conectar & Imprimir Recibo POS
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#57534e]">
                 Impresión optimizada en rollos de 80mm y 58mm (Epson, Xprinter, Star, USB, Bluetooth)
               </p>
             </div>
@@ -178,7 +178,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+            className="p-2 text-[#78716c] hover:text-[#1f1e1c] hover:bg-[#ece9e2] rounded-full transition-colors cursor-pointer"
             title="Cerrar ventana"
           >
             <X className="w-6 h-6" />
@@ -191,23 +191,23 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
           <div className="lg:col-span-7 space-y-5">
             {/* Success notification banner */}
             {printSuccessMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-xs text-emerald-800 font-semibold animate-in fade-in duration-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 bg-[#eef5f2] border border-[#c8ded6] rounded-xl flex items-center gap-2.5 text-xs text-[#2d5649] font-semibold animate-in fade-in duration-200">
+                <CheckCircle2 className="w-4 h-4 text-[#3a6b5c] shrink-0" />
                 <span>{printSuccessMessage}</span>
               </div>
             )}
 
             {/* Paper width and ticket type controls */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase text-slate-700">
-                  <Settings2 className="w-4 h-4 text-pink-600" />
+            <div className="p-4 bg-[#faf8f5] rounded-2xl border border-[#e3e0d8] space-y-4">
+              <div className="flex items-center justify-between border-b border-[#ece9e2] pb-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#1f1e1c]">
+                  <Settings2 className="w-4 h-4 text-[#6d3b47]" />
                   <span>Configuración del Rollo de Papel</span>
                 </div>
                 <button
                   type="button"
                   onClick={handlePrintTestTicket}
-                  className="text-[11px] font-bold text-sky-700 hover:text-sky-900 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-[#3a6b5c] hover:text-[#2d5649] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Scissors className="w-3.5 h-3.5" />
                   <span>Ticket de Prueba</span>
@@ -217,7 +217,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Paper width */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#57534e] mb-1.5">
                     Ancho de Impresora:
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -226,8 +226,8 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                       onClick={() => setPaperWidth('80mm')}
                       className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
                         paperWidth === '80mm'
-                          ? 'bg-pink-600 text-white border-pink-600 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#6d3b47] text-white border-[#6d3b47]'
+                          : 'bg-white text-[#44403c] border-[#d6d1c7] hover:bg-[#f1eee8]'
                       }`}
                     >
                       80 mm (Estándar)
@@ -237,8 +237,8 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                       onClick={() => setPaperWidth('58mm')}
                       className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer text-center ${
                         paperWidth === '58mm'
-                          ? 'bg-pink-600 text-white border-pink-600 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#6d3b47] text-white border-[#6d3b47]'
+                          : 'bg-white text-[#44403c] border-[#d6d1c7] hover:bg-[#f1eee8]'
                       }`}
                     >
                       58 mm (Mini POS)
@@ -248,17 +248,22 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
                 {/* Ticket scope */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Contenido a Imprimir:
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+                      Contenido a Imprimir:
+                    </label>
+                    <span className="text-[10px] font-semibold text-[#2d5649] bg-[#eef5f2] px-2 py-0.5 rounded border border-[#c8ded6]">
+                      Ahorro de Papel
+                    </span>
+                  </div>
                   <select
                     value={ticketType}
                     onChange={(e) => setTicketType(e.target.value as PosTicketType)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-pink-300 focus:outline-none"
+                    className="w-full px-3 py-2 bg-white border border-[#d6d1c7] rounded-xl text-xs font-semibold text-[#1f1e1c] focus:ring-2 focus:ring-[#6d3b47]/20 focus:border-[#6d3b47] focus:outline-none"
                   >
-                    <option value="all">Ticket Completo (Cliente + Taller)</option>
-                    <option value="customer">Solo Copia Cliente</option>
-                    <option value="kitchen">Solo Comanda Taller / Cocina</option>
+                    <option value="all">Ambos (Ticket Cliente + Comanda Taller) · Cortos</option>
+                    <option value="customer">Solo Ticket Cliente (Corto y Sencillo)</option>
+                    <option value="kitchen">Solo Comanda de Producción / Taller (Directa)</option>
                   </select>
                 </div>
               </div>
@@ -266,7 +271,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
             {/* Connection Method Tabs */}
             <div className="space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#44403c]">
                 Seleccione el Método de Conexión:
               </label>
 
@@ -276,13 +281,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   onClick={() => setActiveTab('direct')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     activeTab === 'direct'
-                      ? 'bg-pink-50 border-pink-400 text-pink-900 ring-2 ring-pink-200'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-[#f5eef0] border-[#6d3b47] text-[#1f1e1c] ring-1 ring-[#6d3b47]'
+                      : 'bg-white border-[#e3e0d8] text-[#44403c] hover:bg-[#faf8f5]'
                   }`}
                 >
-                  <Printer className="w-4 h-4 text-pink-600 mb-1" />
+                  <Printer className="w-4 h-4 text-[#6d3b47] mb-1" />
                   <span className="font-bold text-xs block">Directo (Spooler)</span>
-                  <span className="text-[10px] text-slate-500">Universal · Rápido</span>
+                  <span className="text-[10px] text-[#57534e]">Universal · Rápido</span>
                 </button>
 
                 <button
@@ -290,13 +295,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   onClick={() => setActiveTab('bluetooth')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     activeTab === 'bluetooth'
-                      ? 'bg-sky-50 border-sky-400 text-sky-900 ring-2 ring-sky-200'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-[#eef5f2] border-[#3a6b5c] text-[#1f1e1c] ring-1 ring-[#3a6b5c]'
+                      : 'bg-white border-[#e3e0d8] text-[#44403c] hover:bg-[#faf8f5]'
                   }`}
                 >
-                  <Bluetooth className="w-4 h-4 text-sky-600 mb-1" />
+                  <Bluetooth className="w-4 h-4 text-[#3a6b5c] mb-1" />
                   <span className="font-bold text-xs block">Bluetooth POS</span>
-                  <span className="text-[10px] text-slate-500">Inalámbrico</span>
+                  <span className="text-[10px] text-[#57534e]">Inalámbrico</span>
                 </button>
 
                 <button
@@ -304,13 +309,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   onClick={() => setActiveTab('usb')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     activeTab === 'usb'
-                      ? 'bg-purple-50 border-purple-400 text-purple-900 ring-2 ring-purple-200'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-[#f5eef0] border-[#6d3b47] text-[#1f1e1c] ring-1 ring-[#6d3b47]'
+                      : 'bg-white border-[#e3e0d8] text-[#44403c] hover:bg-[#faf8f5]'
                   }`}
                 >
-                  <Usb className="w-4 h-4 text-purple-600 mb-1" />
+                  <Usb className="w-4 h-4 text-[#6d3b47] mb-1" />
                   <span className="font-bold text-xs block">Cable USB / COM</span>
-                  <span className="text-[10px] text-slate-500">Web Serial</span>
+                  <span className="text-[10px] text-[#57534e]">Web Serial</span>
                 </button>
 
                 <button
@@ -318,34 +323,34 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   onClick={() => setActiveTab('raw')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     activeTab === 'raw'
-                      ? 'bg-emerald-50 border-emerald-400 text-emerald-900 ring-2 ring-emerald-200'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-[#eef5f2] border-[#3a6b5c] text-[#1f1e1c] ring-1 ring-[#3a6b5c]'
+                      : 'bg-white border-[#e3e0d8] text-[#44403c] hover:bg-[#faf8f5]'
                   }`}
                 >
-                  <Download className="w-4 h-4 text-emerald-600 mb-1" />
+                  <Download className="w-4 h-4 text-[#3a6b5c] mb-1" />
                   <span className="font-bold text-xs block">ESC/POS Raw</span>
-                  <span className="text-[10px] text-slate-500">Archivo / RawBT</span>
+                  <span className="text-[10px] text-[#57534e]">Archivo / RawBT</span>
                 </button>
               </div>
 
               {/* TAB 1: DIRECT THERMAL PRINT (SYSTEM DIALOG) */}
               {activeTab === 'direct' && (
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-pink-50/70 to-white border border-pink-200 space-y-3.5 animate-in fade-in duration-150">
+                <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#e3e0d8] space-y-3.5 animate-in fade-in duration-150">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#f5eef0] text-[#6d3b47] border border-[#e2cfd4] flex items-center justify-center shrink-0 mt-0.5">
                       <Printer className="w-4 h-4" />
                     </div>
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <strong className="text-slate-900 block font-bold text-sm">
+                    <div className="text-xs text-[#44403c] leading-relaxed">
+                      <strong className="text-[#1f1e1c] block font-bold text-sm">
                         Impresión Térmica Directa Universal (Recomendada)
                       </strong>
                       Envía el ticket formateado en monocromo puro para rollos de 80mm o 58mm directamente a la impresora de recibos seleccionada en su sistema operativo (Windows, Mac, Linux o Android POS).
                     </div>
                   </div>
 
-                  <div className="p-3 bg-white rounded-xl border border-pink-100 text-[11px] text-slate-600 space-y-1">
-                    <div className="font-bold text-slate-800 flex items-center gap-1">
-                      <HelpCircle className="w-3.5 h-3.5 text-sky-600" />
+                  <div className="p-3 bg-white rounded-xl border border-[#e3e0d8] text-[11px] text-[#57534e] space-y-1">
+                    <div className="font-bold text-[#1f1e1c] flex items-center gap-1">
+                      <HelpCircle className="w-3.5 h-3.5 text-[#3a6b5c]" />
                       <span>Instrucciones en el Diálogo de Impresión:</span>
                     </div>
                     <p>1. Seleccione su impresora punto de venta (ej: <em>Epson TM-T20</em>, <em>Xprinter</em>, <em>POS-80</em>).</p>
@@ -356,7 +361,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   <button
                     type="button"
                     onClick={handleDirectPrint}
-                    className="w-full py-3.5 px-4 bg-gradient-to-r from-pink-600 to-[#f45b96] hover:from-pink-700 hover:to-pink-600 text-white font-black text-sm rounded-xl transition-all shadow-md shadow-pink-600/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                    className="w-full py-3.5 px-4 bg-[#6d3b47] hover:bg-[#572d37] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                   >
                     <Printer className="w-5 h-5" />
                     <span>Imprimir Ticket Térmico POS ({paperWidth})</span>
@@ -366,13 +371,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
               {/* TAB 2: BLUETOOTH POS */}
               {activeTab === 'bluetooth' && (
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/70 to-white border border-sky-200 space-y-3.5 animate-in fade-in duration-150">
+                <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#e3e0d8] space-y-3.5 animate-in fade-in duration-150">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#eef5f2] text-[#3a6b5c] border border-[#c8ded6] flex items-center justify-center shrink-0 mt-0.5">
                       <Bluetooth className="w-4 h-4" />
                     </div>
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <strong className="text-slate-900 block font-bold text-sm">
+                    <div className="text-xs text-[#44403c] leading-relaxed">
+                      <strong className="text-[#1f1e1c] block font-bold text-sm">
                         Conexión Inalámbrica Web Bluetooth
                       </strong>
                       Permite vincular directamente impresoras térmicas Bluetooth portátiles (muy común en tabletas y celulares de mostrador) enviando comandos nativos ESC/POS sin instalar drivers adicionales.
@@ -380,17 +385,17 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   </div>
 
                   {bluetoothDeviceName && (
-                    <div className="p-3 bg-sky-100/70 rounded-xl border border-sky-300 text-xs text-sky-950 flex items-center justify-between">
+                    <div className="p-3 bg-[#eef5f2] rounded-xl border border-[#c8ded6] text-xs text-[#2d5649] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-sky-600" />
+                        <CheckCircle2 className="w-4 h-4 text-[#3a6b5c]" />
                         <span>Impresora Vinculada: <strong>{bluetoothDeviceName}</strong></span>
                       </div>
                     </div>
                   )}
 
                   {bluetoothError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                       <span>{bluetoothError}</span>
                     </div>
                   )}
@@ -399,7 +404,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                     type="button"
                     disabled={isBluetoothConnecting}
                     onClick={handleBluetoothConnectAndPrint}
-                    className="w-full py-3.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-black text-sm rounded-xl transition-all shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                    className="w-full py-3.5 px-4 bg-[#3a6b5c] hover:bg-[#2d5649] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
                   >
                     <Bluetooth className="w-5 h-5" />
                     <span>
@@ -415,13 +420,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
               {/* TAB 3: USB / SERIAL */}
               {activeTab === 'usb' && (
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50/70 to-white border border-purple-200 space-y-3.5 animate-in fade-in duration-150">
+                <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#e3e0d8] space-y-3.5 animate-in fade-in duration-150">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#f5eef0] text-[#6d3b47] border border-[#e2cfd4] flex items-center justify-center shrink-0 mt-0.5">
                       <Usb className="w-4 h-4" />
                     </div>
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <strong className="text-slate-900 block font-bold text-sm">
+                    <div className="text-xs text-[#44403c] leading-relaxed">
+                      <strong className="text-[#1f1e1c] block font-bold text-sm">
                         Conexión Cable USB / Serial (Web Serial API)
                       </strong>
                       Se comunica de forma directa con impresoras térmicas conectadas por cable USB emulando puerto COM serie (BaudRate 9600 / 115200).
@@ -429,15 +434,15 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   </div>
 
                   {isSerialConnected && (
-                    <div className="p-3 bg-purple-100/70 rounded-xl border border-purple-300 text-xs text-purple-950 flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-purple-600" />
+                    <div className="p-3 bg-[#eef5f2] rounded-xl border border-[#c8ded6] text-xs text-[#2d5649] flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#3a6b5c]" />
                       <span>Puerto Serial / USB abierto y listo para enviar comandos.</span>
                     </div>
                   )}
 
                   {serialError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                       <span>{serialError}</span>
                     </div>
                   )}
@@ -446,7 +451,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                     type="button"
                     disabled={isSerialConnecting}
                     onClick={handleSerialConnectAndPrint}
-                    className="w-full py-3.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-black text-sm rounded-xl transition-all shadow-md shadow-purple-600/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                    className="w-full py-3.5 px-4 bg-[#6d3b47] hover:bg-[#572d37] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
                   >
                     <Usb className="w-5 h-5" />
                     <span>{isSerialConnecting ? 'Conectando Puerto USB...' : 'Seleccionar Puerto USB & Imprimir'}</span>
@@ -456,13 +461,13 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
 
               {/* TAB 4: RAW ESC/POS */}
               {activeTab === 'raw' && (
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/70 to-white border border-emerald-200 space-y-3.5 animate-in fade-in duration-150">
+                <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#e3e0d8] space-y-3.5 animate-in fade-in duration-150">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#eef5f2] text-[#3a6b5c] border border-[#c8ded6] flex items-center justify-center shrink-0 mt-0.5">
                       <FileText className="w-4 h-4" />
                     </div>
-                    <div className="text-xs text-slate-700 leading-relaxed">
-                      <strong className="text-slate-900 block font-bold text-sm">
+                    <div className="text-xs text-[#44403c] leading-relaxed">
+                      <strong className="text-[#1f1e1c] block font-bold text-sm">
                         Comandos Crudos ESC/POS Binarios (.prn / .bin)
                       </strong>
                       Descargue el archivo de comandos con secuencias de inicialización, negrita, tamaño doble y corte automático de guillotina para cargarlo en utilidades como RawBT, PrintNode o software de caja.
@@ -472,7 +477,7 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   <button
                     type="button"
                     onClick={handleDownloadEscPos}
-                    className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl transition-all shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                    className="w-full py-3.5 px-4 bg-[#3a6b5c] hover:bg-[#2d5649] text-white font-bold text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                   >
                     <Download className="w-5 h-5" />
                     <span>Descargar Archivo ESC/POS ({paperWidth})</span>
@@ -485,21 +490,21 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
           {/* Right Column: Live Thermal Ticket Preview (5 cols) */}
           <div className="lg:col-span-5 flex flex-col">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#44403c] flex items-center gap-1.5">
                 <span>Vista Previa del Rollo Térmico</span>
-                <span className="text-[10px] font-mono bg-slate-200 px-2 py-0.5 rounded text-slate-800">
+                <span className="text-[10px] font-mono bg-[#ece9e2] px-2 py-0.5 rounded text-[#1f1e1c]">
                   {paperWidth}
                 </span>
               </span>
-              <span className="text-[10px] text-slate-500 font-mono">
+              <span className="text-[10px] text-[#57534e] font-mono">
                 {paperWidth === '80mm' ? '42 columnas' : '32 columnas'}
               </span>
             </div>
 
             {/* Thermal paper replica */}
-            <div className="flex-1 bg-stone-100 p-3 rounded-2xl border border-stone-300 flex justify-center items-start overflow-hidden">
+            <div className="flex-1 bg-[#f1eee8] p-3 rounded-2xl border border-[#d6d1c7] flex justify-center items-start overflow-hidden">
               <div
-                className={`bg-white text-black p-4 shadow-md font-mono text-[11px] leading-tight select-text overflow-x-hidden ${
+                className={`bg-white text-black p-4 shadow-sm font-mono text-[11px] leading-tight select-text overflow-x-hidden ${
                   paperWidth === '80mm' ? 'w-[310px]' : 'w-[230px]'
                 }`}
                 style={{
@@ -516,19 +521,9 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
                   {previewText}
                 </pre>
 
-                {/* Simulated barcode */}
-                <div className="mt-3 pt-2 border-t border-dashed border-black text-center">
-                  <div className="text-base tracking-[3px] font-black font-mono">
-                    ||| | |||| || ||| || ||||
-                  </div>
-                  <div className="text-[9px] mt-0.5 font-bold tracking-wider">
-                    *{order.orderNumber}*
-                  </div>
-                </div>
-
                 {/* Paper roll bottom tear effect */}
-                <div className="border-t border-dashed border-stone-400 mt-4 pt-2 text-center text-[9px] text-stone-400">
-                  === CORTE DE GUILLOTINA ===
+                <div className="border-t border-dashed border-stone-400 mt-3 pt-1.5 text-center text-[9px] text-stone-400">
+                  === CORTE DE TICKET (COMPACTO) ===
                 </div>
               </div>
             </div>
@@ -536,9 +531,9 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-500 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <div className="p-4 sm:p-5 bg-[#faf8f5] border-t border-[#e3e0d8] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-[#57534e] flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#3a6b5c]"></span>
             <span>Compatible con Xprinter, Epson TM, Star, Bixolon, Munbyn y genéricos ESC/POS.</span>
           </div>
 
@@ -546,14 +541,14 @@ export const PosPrinterModal: React.FC<PosPrinterModalProps> = ({ order, isOpen,
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-bold text-[#44403c] hover:bg-[#ece9e2] rounded-xl transition-colors cursor-pointer"
             >
               Cerrar
             </button>
             <button
               type="button"
               onClick={handleDirectPrint}
-              className="px-5 py-2.5 bg-gradient-to-r from-pink-600 to-[#00b4d8] hover:opacity-95 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md cursor-pointer flex items-center gap-2"
+              className="px-5 py-2.5 bg-[#6d3b47] hover:bg-[#572d37] text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
               <span>Imprimir Ticket POS</span>
