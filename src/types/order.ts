@@ -4,6 +4,7 @@ export type CakeShape = 'Redondo' | 'Cuadrado' | 'Rectangular' | 'Pisos' | 'Cora
 export type OrderStatus = 
   | 'recibido'
   | 'anticipo_confirmado'
+  | 'en_produccion'
   | 'en_horneado'
   | 'en_decoracion'
   | 'control_calidad'
@@ -63,6 +64,14 @@ export interface StatusLog {
   updatedBy: string;
 }
 
+export interface OrderChangeLog {
+  fechaHora: string;
+  usuarioNombre: string;
+  usuarioRol: string;
+  cambios: string[];
+  resumen: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string; // e.g., '000051404'
@@ -74,10 +83,19 @@ export interface Order {
   financials: FinancialDetails;
   status: OrderStatus;
   statusHistory: StatusLog[];
+  historial_cambios?: OrderChangeLog[];
   createdAt: string;
   updatedAt: string;
   vendedor?: string;
+  cancellationReason?: string;
+  cancelledBy?: string;
+  cancelledAt?: string;
   notes?: string;
+  createdByUid?: string;
+  createdByEmail?: string;
+  sheetsSynced?: boolean;
+  sheetsSyncedAt?: string;
+  sheetsRowError?: string;
 }
 
 export interface NotificationItem {

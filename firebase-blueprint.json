@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Nota de Pedido oficial de pastelería almacenada en Firestore como fuente única de verdad y reflejada automáticamente en Google Sheets.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "description": "Número único secuencial de la Nota de Pedido",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del usuario verificado que registró el pedido",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo verificado de Google que registró el pedido",
+          "maxLength": 160
+        },
+        "vendedor": {
+          "type": "string",
+          "description": "Nombre del vendedor que tomó el pedido",
+          "maxLength": 120
+        },
+        "customer": {
+          "type": "object",
+          "description": "Datos del cliente (nombre, RUC/CI, teléfono, dirección de retiro)"
+        },
+        "cake": {
+          "type": "object",
+          "description": "Especificaciones técnicas del pastel (motivo, pasteles, porciones, moldes, masa, forma, rellenos, decoración y mensaje)"
+        },
+        "deliveryDate": {
+          "type": "string",
+          "description": "Fecha programada de entrega en formato YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "deliveryTime": {
+          "type": "string",
+          "description": "Hora programada de entrega en formato HH:mm",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "deliveryType": {
+          "type": "string",
+          "description": "Modalidad de entrega del pedido",
+          "enum": ["pickup", "delivery"]
+        },
+        "financials": {
+          "type": "object",
+          "description": "Detalle financiero del pedido (valor total, abono, saldo, forma de pago y comprobante)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado actual en taller o anulado",
+          "enum": [
+            "recibido",
+            "anticipo_confirmado",
+            "en_produccion",
+            "en_horneado",
+            "en_decoracion",
+            "control_calidad",
+            "listo_despacho",
+            "entregado",
+            "cancelado"
+          ]
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Historial cronológico acotado (máximo 30 entradas) de cambios de estado"
+        },
+        "historial_cambios": {
+          "type": "array",
+          "description": "Auditoría cronológica acotada (máximo 50 entradas) de ediciones del pedido con fecha/hora, usuario, rol y detalle de valores modificados"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Fecha legible de registro local YYYY-MM-DD HH:mm",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Fecha legible de última actualización YYYY-MM-DD HH:mm",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor asignada exactamente en la creación (request.time)"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor actualizada en cada escritura (request.time)"
+        },
+        "cancellationReason": {
+          "type": "string",
+          "description": "Justificación obligatoria cuando el pedido es anulado",
+          "maxLength": 500
+        },
+        "cancelledBy": {
+          "type": "string",
+          "description": "Usuario que registró la anulación del pedido",
+          "maxLength": 120
+        },
+        "cancelledAt": {
+          "type": "string",
+          "description": "Fecha y hora de anulación del pedido",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas operativas generales del pedido",
+          "maxLength": 1000
+        },
+        "sheetsSynced": {
+          "type": "boolean",
+          "description": "Indica si el pedido ya fue respaldado en Google Sheets"
+        },
+        "sheetsSyncedAt": {
+          "type": "string",
+          "description": "Fecha/hora del último respaldo exitoso en Google Sheets",
+          "maxLength": 40
+        },
+        "sheetsRowError": {
+          "type": "string",
+          "description": "Último error de respaldo hacia Google Sheets si existiera",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "orderNumber",
+        "createdByUid",
+        "customer",
+        "cake",
+        "deliveryDate",
+        "deliveryTime",
+        "deliveryType",
+        "financials",
+        "status",
+        "statusHistory",
+        "createdAt",
+        "updatedAt",
+        "serverCreatedAt",
+        "serverUpdatedAt",
+        "sheetsSynced"
+      ]
+    },
+    "DatabaseSettings": {
+      "title": "DatabaseSettings",
+      "description": "Configuración compartida del libro y pestaña oficial de Google Sheets donde se respaldan automáticamente los pedidos.",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": {
+          "type": "string",
+          "description": "ID del archivo de Google Sheets",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "spreadsheetTitle": {
+          "type": "string",
+          "description": "Título legible del archivo de Google Sheets",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "spreadsheetUrl": {
+          "type": "string",
+          "description": "Enlace directo a Google Sheets",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "sheetTitle": {
+          "type": "string",
+          "description": "Nombre de la pestaña destino de pedidos (ej. Pedidos)",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID del administrador que guardó la configuración",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor al actualizar la configuración"
+        }
+      },
+      "required": [
+        "spreadsheetId",
+        "spreadsheetTitle",
+        "spreadsheetUrl",
+        "sheetTitle",
+        "updatedByUid",
+        "serverUpdatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registro de usuarios administradores autorizados adicionalmente en Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del administrador",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Nombre descriptivo del administrador",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grantedByUid": {
+          "type": "string",
+          "description": "UID del administrador que otorgó el acceso",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación en servidor"
+        }
+      },
+      "required": ["uid", "label", "grantedByUid", "serverCreatedAt"]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Documento de prueba para validar la conectividad con Firestore al arrancar la aplicación.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "Indicador de lectura de conectividad"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Colección maestra de pedidos de pastelería en tiempo real con auditoría de vendedor y anulaciones."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/DatabaseSettings" },
+      "description": "Parámetros compartidos de respaldo hacia Google Sheets administrados por el administrador."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Lista de administradores autorizados para operar toda la base de datos."
+    },
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Ruta de verificación inicial de conectividad con el servidor Firestore."
+    }
+  }
+}

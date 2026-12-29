@@ -1,0 +1,300 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Identity & Validation Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'geomunoz@gmail.com';
+    }
+
+    function isStoredAdmin() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || isStoredAdmin();
+    }
+
+    function isValidCustomer(customer) {
+      return customer is map &&
+        customer.keys().hasAll(['name', 'idNumber', 'phone', 'address']) &&
+        customer.keys().hasOnly(['name', 'idNumber', 'phone', 'address']) &&
+        customer.name is string && customer.name.size() >= 1 && customer.name.size() <= 160 &&
+        customer.idNumber is string && customer.idNumber.size() <= 40 &&
+        customer.phone is string && customer.phone.size() >= 1 && customer.phone.size() <= 40 &&
+        customer.address is string && customer.address.size() <= 240;
+    }
+
+    function isValidCake(cake) {
+      return cake is map &&
+        cake.keys().hasAll([
+          'occasion', 'cakeCount', 'portions', 'moldType', 'dough',
+          'shape', 'fillings', 'hasEdiblePaper', 'hasTopper',
+          'decorationNotes', 'cakeMessage'
+        ]) &&
+        cake.keys().hasOnly([
+          'occasion', 'cakeCount', 'portions', 'moldType', 'customMoldText',
+          'dough', 'customDoughText', 'shape', 'fillings', 'customFillingText',
+          'hasEdiblePaper', 'hasTopper', 'topperText', 'hasCustomTopper',
+          'customTopperText', 'decorationNotes', 'cakeMessage'
+        ]) &&
+        cake.occasion is string && cake.occasion.size() >= 1 && cake.occasion.size() <= 100 &&
+        (cake.cakeCount is int || cake.cakeCount is float) && cake.cakeCount >= 1 && cake.cakeCount <= 100 &&
+        (cake.portions is int || cake.portions is float) && cake.portions >= 1 && cake.portions <= 2000 &&
+        cake.moldType is string && cake.moldType.size() <= 240 &&
+        (!('customMoldText' in cake) || (cake.customMoldText is string && cake.customMoldText.size() <= 200)) &&
+        cake.dough in ['Vainilla', 'Chocolate', 'Mixta', 'Otra'] &&
+        (!('customDoughText' in cake) || (cake.customDoughText is string && cake.customDoughText.size() <= 160)) &&
+        cake.shape in ['Redondo', 'Cuadrado', 'Rectangular', 'Pisos', 'Corazón'] &&
+        cake.fillings is list && cake.fillings.size() <= 10 &&
+        (cake.fillings.size() == 0 || (cake.fillings[0] is string && cake.fillings[0].size() <= 100)) &&
+        (!('customFillingText' in cake) || (cake.customFillingText is string && cake.customFillingText.size() <= 200)) &&
+        cake.hasEdiblePaper is bool &&
+        cake.hasTopper is bool &&
+        (!('topperText' in cake) || (cake.topperText is string && cake.topperText.size() <= 160)) &&
+        (!('hasCustomTopper' in cake) || cake.hasCustomTopper is bool) &&
+        (!('customTopperText' in cake) || (cake.customTopperText is string && cake.customTopperText.size() <= 200)) &&
+        cake.decorationNotes is string && cake.decorationNotes.size() <= 1000 &&
+        cake.cakeMessage is string && cake.cakeMessage.size() <= 300;
+    }
+
+    function isValidFinancials(fin) {
+      return fin is map &&
+        fin.keys().hasAll([
+          'totalValue', 'depositPaid', 'balanceDue',
+          'currency', 'paymentMethod', 'isPaidInFull'
+        ]) &&
+        fin.keys().hasOnly([
+          'totalValue', 'depositPaid', 'balanceDue',
+          'currency', 'paymentMethod', 'paymentReference', 'isPaidInFull'
+        ]) &&
+        (fin.totalValue is int || fin.totalValue is float) && fin.totalValue >= 0 && fin.totalValue <= 100000 &&
+        (fin.depositPaid is int || fin.depositPaid is float) && fin.depositPaid >= 0 && fin.depositPaid <= 100000 &&
+        (fin.balanceDue is int || fin.balanceDue is float) && fin.balanceDue >= 0 && fin.balanceDue <= 100000 &&
+        fin.currency == 'USD' &&
+        fin.paymentMethod in ['efectivo', 'ahorita', 'deuna', 'pago_mego', 'jep_fast'] &&
+        (!('paymentReference' in fin) || (fin.paymentReference is string && fin.paymentReference.size() <= 100)) &&
+        fin.isPaidInFull is bool;
+    }
+
+    function isValidOrderStatus(st) {
+      return st in [
+        'recibido',
+        'anticipo_confirmado',
+        'en_produccion',
+        'en_horneado',
+        'en_decoracion',
+        'control_calidad',
+        'listo_despacho',
+        'entregado',
+        'cancelado'
+      ];
+    }
+
+    function isValidOrder(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'orderNumber', 'createdByUid', 'customer', 'cake',
+          'deliveryDate', 'deliveryTime', 'deliveryType', 'financials',
+          'status', 'statusHistory', 'createdAt', 'updatedAt',
+          'serverCreatedAt', 'serverUpdatedAt', 'sheetsSynced'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'createdByUid', 'createdByEmail', 'vendedor',
+          'customer', 'cake', 'deliveryDate', 'deliveryTime', 'deliveryType',
+          'financials', 'status', 'statusHistory', 'historial_cambios',
+          'createdAt', 'updatedAt', 'serverCreatedAt', 'serverUpdatedAt',
+          'cancellationReason', 'cancelledBy', 'cancelledAt', 'notes',
+          'sheetsSynced', 'sheetsSyncedAt', 'sheetsRowError'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 32 && data.orderNumber.matches('^[a-zA-Z0-9_-]+$') &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        (!('createdByEmail' in data) || (data.createdByEmail is string && data.createdByEmail.size() <= 160)) &&
+        (!('vendedor' in data) || (data.vendedor is string && data.vendedor.size() <= 120)) &&
+        isValidCustomer(data.customer) &&
+        isValidCake(data.cake) &&
+        data.deliveryDate is string && data.deliveryDate.size() >= 10 && data.deliveryDate.size() <= 20 && data.deliveryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.deliveryTime is string && data.deliveryTime.size() >= 1 && data.deliveryTime.size() <= 10 &&
+        data.deliveryType in ['pickup', 'delivery'] &&
+        isValidFinancials(data.financials) &&
+        isValidOrderStatus(data.status) &&
+        data.statusHistory is list && data.statusHistory.size() >= 1 && data.statusHistory.size() <= 30 &&
+        data.statusHistory[0] is map &&
+        (!('historial_cambios' in data) || (
+          data.historial_cambios is list &&
+          data.historial_cambios.size() <= 50 &&
+          (data.historial_cambios.size() == 0 || data.historial_cambios[0] is map)
+        )) &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40 &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp &&
+        (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 500)) &&
+        (!('cancelledBy' in data) || (data.cancelledBy is string && data.cancelledBy.size() <= 120)) &&
+        (!('cancelledAt' in data) || (data.cancelledAt is string && data.cancelledAt.size() <= 40)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.sheetsSynced is bool &&
+        (!('sheetsSyncedAt' in data) || (data.sheetsSyncedAt is string && data.sheetsSyncedAt.size() <= 40)) &&
+        (!('sheetsRowError' in data) || (data.sheetsRowError is string && data.sheetsRowError.size() <= 300));
+    }
+
+    function isValidDatabaseSettings(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'spreadsheetId', 'spreadsheetTitle', 'spreadsheetUrl',
+          'sheetTitle', 'updatedByUid', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'spreadsheetId', 'spreadsheetTitle', 'spreadsheetUrl',
+          'sheetTitle', 'updatedByUid', 'serverUpdatedAt'
+        ]) &&
+        data.spreadsheetId is string && data.spreadsheetId.size() >= 1 && data.spreadsheetId.size() <= 160 &&
+        data.spreadsheetTitle is string && data.spreadsheetTitle.size() >= 1 && data.spreadsheetTitle.size() <= 200 &&
+        data.spreadsheetUrl is string && data.spreadsheetUrl.size() >= 1 && data.spreadsheetUrl.size() <= 400 &&
+        data.sheetTitle is string && data.sheetTitle.size() >= 1 && data.sheetTitle.size() <= 100 &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidAdminRecord(data, userId) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'label', 'grantedByUid', 'serverCreatedAt']) &&
+        data.keys().hasOnly(['uid', 'label', 'grantedByUid', 'serverCreatedAt']) &&
+        data.uid is string && data.uid == userId &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+        data.grantedByUid is string && data.grantedByUid == request.auth.uid &&
+        data.serverCreatedAt == request.time;
+    }
+
+    // 3. Collection: /orders/{orderId}
+    match /orders/{orderId} {
+      // Query Enforcer: Zero get()/exists() calls in allow list; evaluates resource.data or verified bootstrapped admin
+      allow list: if isVerifiedUser() && (isBootstrappedAdmin() || resource.data.createdByUid == request.auth.uid);
+
+      allow get: if isVerifiedUser() && isValidId(orderId) && (
+        isAdmin() || existing().createdByUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().serverCreatedAt == request.time &&
+        incoming().serverUpdatedAt == request.time &&
+        incoming().status != 'cancelado';
+
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().serverCreatedAt == existing().serverCreatedAt &&
+        incoming().serverUpdatedAt == request.time && (
+          isAdmin() || (
+            existing().createdByUid == request.auth.uid &&
+            existing().status != 'cancelado' &&
+            existing().status != 'entregado' && (
+              // Action 1: Update workshop production status
+              (
+                incoming().status != 'cancelado' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'statusHistory', 'updatedAt', 'serverUpdatedAt',
+                  'sheetsSynced', 'sheetsSyncedAt', 'sheetsRowError'
+                ])
+              ) ||
+              // Action 2: Cancel order with mandatory audit trail
+              (
+                incoming().status == 'cancelado' &&
+                ('cancellationReason' in incoming()) && incoming().cancellationReason.size() >= 4 &&
+                ('cancelledBy' in incoming()) && incoming().cancelledBy.size() >= 1 &&
+                ('cancelledAt' in incoming()) && incoming().cancelledAt.size() >= 1 &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'cancellationReason', 'cancelledBy', 'cancelledAt',
+                  'statusHistory', 'updatedAt', 'serverUpdatedAt',
+                  'sheetsSynced', 'sheetsSyncedAt', 'sheetsRowError'
+                ])
+              ) ||
+              // Action 3: Update Google Sheets mirror status
+              (
+                incoming().status == existing().status &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'sheetsSynced', 'sheetsSyncedAt', 'sheetsRowError', 'serverUpdatedAt'
+                ])
+              ) ||
+              // Action 4: Audited order edit (blocks date/size/totalPrice edits when already in production or ready)
+              (
+                incoming().status == existing().status &&
+                ('historial_cambios' in incoming()) &&
+                incoming().historial_cambios is list &&
+                incoming().historial_cambios.size() >= 1 &&
+                (
+                  !(existing().status in ['en_produccion', 'en_horneado', 'en_decoracion', 'control_calidad', 'listo_despacho']) ||
+                  (
+                    incoming().deliveryDate == existing().deliveryDate &&
+                    incoming().deliveryTime == existing().deliveryTime &&
+                    incoming().cake.portions == existing().cake.portions &&
+                    incoming().cake.cakeCount == existing().cake.cakeCount &&
+                    incoming().cake.moldType == existing().cake.moldType &&
+                    incoming().cake.shape == existing().cake.shape &&
+                    incoming().financials.totalValue == existing().financials.totalValue
+                  )
+                ) &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'customer', 'cake', 'deliveryDate', 'deliveryTime', 'financials',
+                  'notes', 'updatedAt', 'serverUpdatedAt', 'historial_cambios',
+                  'sheetsSynced', 'sheetsSyncedAt', 'sheetsRowError'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 4. Collection: /settings/{settingId}
+    match /settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidDatabaseSettings(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // 5. Collection: /admins/{userId}
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming(), userId);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 6. Collection: /test/connection (Startup connectivity probe)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}

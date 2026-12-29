@@ -4,7 +4,7 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   onAuthStateChanged,
-  User
+  User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -16,61 +16,67 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/spreadsheets.readonly',
 ];
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));
 
-// Flag to indicate if we are in the middle of a sign-in flow.
-let isSigningIn = false;
-// Cache the access token strictly in memory (never in localStorage or sessionStorage).
+// Cache the Google OAuth access token strictly in memory (never in localStorage or sessionStorage).
 let cachedAccessToken: string | null = null;
+const tokenListeners = new Set<(hasToken: boolean) => void>();
 
-export const initAuth = (
-  onAuthSuccess?: (user: User, token: string) => void,
-  onAuthFailure?: () => void
+function notifyTokenListeners() {
+  const has = Boolean(cachedAccessToken);
+  tokenListeners.forEach((cb) => cb(has));
+}
+
+export const subscribeFirebaseAuth = (
+  onChange: (user: User | null, hasToken: boolean) => void
 ) => {
   return onAuthStateChanged(auth, (user: User | null) => {
-    if (user) {
-      if (cachedAccessToken) {
-        if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
-      } else if (!isSigningIn) {
-        cachedAccessToken = null;
-        if (onAuthFailure) onAuthFailure();
-      }
-    } else {
+    if (!user) {
       cachedAccessToken = null;
-      if (onAuthFailure) onAuthFailure();
+      notifyTokenListeners();
     }
+    onChange(user, Boolean(cachedAccessToken));
   });
 };
 
-export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('No se pudo obtener el token de acceso de Google.');
-    }
+export const subscribeTokenState = (cb: (hasToken: boolean) => void) => {
+  tokenListeners.add(cb);
+  return () => {
+    tokenListeners.delete(cb);
+  };
+};
 
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
-  } finally {
-    isSigningIn = false;
+export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
+  const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('No se pudo obtener el token de acceso de Google.');
   }
+
+  cachedAccessToken = credential.accessToken;
+  notifyTokenListeners();
+  return { user: result.user, accessToken: cachedAccessToken };
 };
 
 export const getAccessToken = async (): Promise<string | null> => {
   return cachedAccessToken;
 };
 
+export const hasAccessToken = (): boolean => {
+  return Boolean(cachedAccessToken);
+};
+
 export const clearAccessToken = () => {
   cachedAccessToken = null;
+  notifyTokenListeners();
 };
 
 export const logout = async () => {
   await auth.signOut();
   cachedAccessToken = null;
+  notifyTokenListeners();
 };

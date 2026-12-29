@@ -385,6 +385,8 @@ export const ORDER_SHEET_HEADERS = [
   'Forma de Pago',
   'Nº Transacción',
   'Vendedor',
+  'Motivo Anulación',
+  'Anulado Por / Fecha',
 ];
 
 export function orderToSheetRow(order: Order): (string | number)[] {
@@ -400,6 +402,10 @@ export function orderToSheetRow(order: Order): (string | number)[] {
     pago_mego: 'PAGO MEGO',
     jep_fast: 'JEP FAST',
   };
+
+  const cancelledStamp = order.cancelledBy
+    ? `${order.cancelledBy}${order.cancelledAt ? ` (${order.cancelledAt})` : ''}`
+    : '';
 
   return [
     order.orderNumber,
@@ -421,14 +427,46 @@ export function orderToSheetRow(order: Order): (string | number)[] {
     order.cake.cakeMessage || '',
     order.deliveryDate,
     order.deliveryTime,
-    order.status,
+    order.status === 'cancelado' ? 'Anulado' : order.status,
     Number(order.financials.totalValue.toFixed(2)),
     Number(order.financials.depositPaid.toFixed(2)),
     Number(order.financials.balanceDue.toFixed(2)),
     paymentLabels[order.financials.paymentMethod] || order.financials.paymentMethod,
     order.financials.paymentReference || '',
     order.vendedor || '',
+    order.cancellationReason || '',
+    cancelledStamp,
   ];
+}
+
+export const DEMO_ORDER_IDS = new Set([
+  'ord-000051404',
+  'ord-000051405',
+  'ord-000051406',
+]);
+
+export function normalizeOrderNumberKey(raw: string): string {
+  const cleaned = (raw || '')
+    .trim()
+    .replace(/^(?:n[º°.]*|no\.?|#)\s*/i, '')
+    .replace(/\s+/g, '');
+  if (!cleaned) return '';
+  if (/^\d+$/.test(cleaned)) {
+    return cleaned.replace(/^0+/, '') || '0';
+  }
+  return cleaned.toUpperCase();
+}
+
+export function formatOrderNumberForDisplay(raw: string): string {
+  const cleaned = (raw || '')
+    .trim()
+    .replace(/^(?:n[º°.]*|no\.?|#)\s*/i, '')
+    .trim();
+  if (!cleaned) return '';
+  if (/^\d+$/.test(cleaned) && cleaned.length < 9) {
+    return cleaned.padStart(9, '0');
+  }
+  return cleaned;
 }
 
 function normalizeHeaderKey(header: string): string {
@@ -438,6 +476,29 @@ function normalizeHeaderKey(header: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
+}
+
+export function findOrderNumberColumnIndex(headers: string[]): number {
+  const normalized = headers.map(normalizeHeaderKey);
+  const exact = normalized.findIndex((h) =>
+    [
+      'npedido',
+      'nropedido',
+      'numeropedido',
+      'numerodepedido',
+      'idpedido',
+      'pedido',
+    ].includes(h)
+  );
+  if (exact >= 0) return exact;
+  return normalized.findIndex(
+    (h) =>
+      h.includes('numeropedido') ||
+      h.includes('npedido') ||
+      h.includes('nropedido') ||
+      h === 'orden' ||
+      h === 'codigo'
+  );
 }
 
 function buildRowForExistingHeaders(headers: string[], order: Order): (string | number)[] {
@@ -476,7 +537,14 @@ function buildRowForExistingHeaders(headers: string[], order: Order): (string | 
     .join(' | ');
 
   return normalizedHeaders.map((key) => {
-    if (key === 'npedido' || key === 'nropedido' || key === 'numeropedido' || key === 'pedido')
+    if (
+      key === 'npedido' ||
+      key === 'nropedido' ||
+      key === 'numeropedido' ||
+      key === 'numerodepedido' ||
+      key === 'idpedido' ||
+      key === 'pedido'
+    )
       return order.orderNumber;
     if (key === 'fecharegistro' || key === 'creado' || key === 'fecha')
       return order.createdAt;
@@ -514,7 +582,7 @@ function buildRowForExistingHeaders(headers: string[], order: Order): (string | 
     }
     if (key === 'fechaentrega') return order.deliveryDate;
     if (key === 'horaentrega' || key === 'hora') return order.deliveryTime;
-    if (key === 'estado') return order.status;
+    if (key === 'estado') return order.status === 'cancelado' ? 'Anulado' : order.status;
     if (key === 'valortotalusd' || key === 'valortotal' || key === 'total')
       return Number(order.financials.totalValue.toFixed(2));
     if (key === 'abonousd' || key === 'abono' || key === 'anticipo')
@@ -526,6 +594,18 @@ function buildRowForExistingHeaders(headers: string[], order: Order): (string | 
     if (key === 'ntransaccion' || key === 'nrotransaccion' || key === 'transaccion' || key === 'comprobante')
       return order.financials.paymentReference || '';
     if (key === 'vendedor') return order.vendedor || '';
+    if (
+      key === 'motivoanulacion' ||
+      key === 'motivoanulado' ||
+      key === 'justificacionanulacion' ||
+      key === 'razonanulacion'
+    )
+      return order.cancellationReason || '';
+    if (key === 'anuladoporfecha' || key === 'anuladopor' || key === 'fechaanulacion') {
+      return order.cancelledBy
+        ? `${order.cancelledBy}${order.cancelledAt ? ` (${order.cancelledAt})` : ''}`
+        : '';
+    }
     return '';
   });
 }
@@ -577,7 +657,7 @@ export async function createBakerySpreadsheet(
 
   const range = encodeURIComponent(`${escapeSheetTitle(firstSheetTitle)}!A1`);
   const writeRes = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(created.spreadsheetId)}/values/${range}?valueInputOption=USER_ENTERED`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(created.spreadsheetId)}/values/${range}?valueInputOption=RAW`,
     {
       method: 'PUT',
       headers: {
@@ -605,40 +685,460 @@ export async function createBakerySpreadsheet(
   };
 }
 
-export async function syncAllOrdersToSheet(
+export async function appendMissingOrdersToSheet(
   accessToken: string,
   spreadsheetId: string,
   sheetTitle: string,
   orders: Order[]
-): Promise<void> {
+): Promise<{ addedCount: number; skippedCount: number }> {
+  if (isNonOrderTabTitle(sheetTitle)) {
+    throw new Error(
+      `La pestaña "${sheetTitle}" no es una pestaña de pedidos. Selecciona la pestaña "Pedidos" antes de sincronizar.`
+    );
+  }
+
   const id = extractSpreadsheetId(spreadsheetId);
-  const clearRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A:Z`);
-  const clearRes = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${clearRange}:clear`,
+  const existingRows = await readSheetValues(accessToken, id, sheetTitle);
+
+  const uniqueIncoming: Order[] = [];
+  const seenIncoming = new Set<string>();
+  for (const ord of orders) {
+    if (DEMO_ORDER_IDS.has(ord.id)) continue;
+    const key = normalizeOrderNumberKey(ord.orderNumber);
+    if (!key || seenIncoming.has(key)) continue;
+    seenIncoming.add(key);
+    uniqueIncoming.push(ord);
+  }
+
+  if (existingRows.length === 0 || existingRows[0].length === 0) {
+    const rows = [ORDER_SHEET_HEADERS, ...uniqueIncoming.map(orderToSheetRow)];
+    const writeRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const writeRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${writeRange}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: rows }),
+      }
+    );
+    await handleGoogleResponse(writeRes);
+    return { addedCount: uniqueIncoming.length, skippedCount: 0 };
+  }
+
+  const headers = existingRows[0];
+  const orderColIdx = findOrderNumberColumnIndex(headers);
+
+  const existingOrderNumbers = new Set<string>();
+  if (orderColIdx >= 0) {
+    for (let i = 1; i < existingRows.length; i++) {
+      const val = normalizeOrderNumberKey(String(existingRows[i]?.[orderColIdx] || ''));
+      if (val) existingOrderNumbers.add(val);
+    }
+  }
+
+  const newOrders = uniqueIncoming.filter(
+    (ord) => !existingOrderNumbers.has(normalizeOrderNumberKey(ord.orderNumber))
+  );
+
+  if (newOrders.length === 0) {
+    return { addedCount: 0, skippedCount: uniqueIncoming.length };
+  }
+
+  const rowsToAppend = newOrders.map((ord) => buildRowForExistingHeaders(headers, ord));
+  const appendRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+  const appendRes = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${appendRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify({ values: rowsToAppend }),
     }
   );
-  await handleGoogleResponse(clearRes);
+  await handleGoogleResponse(appendRes);
 
-  const rows = [ORDER_SHEET_HEADERS, ...orders.map(orderToSheetRow)];
-  const writeRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
-  const writeRes = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${writeRange}?valueInputOption=USER_ENTERED`,
+  return {
+    addedCount: newOrders.length,
+    skippedCount: uniqueIncoming.length - newOrders.length,
+  };
+}
+
+function buildMergedRowForExistingHeaders(
+  headers: string[],
+  existingRow: string[] | undefined,
+  order: Order
+): (string | number)[] {
+  const generated = buildRowForExistingHeaders(headers, order);
+  const normalizedHeaders = headers.map(normalizeHeaderKey);
+  const knownKeys = new Set([
+    'npedido', 'nropedido', 'numeropedido', 'pedido',
+    'fecharegistro', 'creado', 'fecha',
+    'cliente', 'nombrecliente', 'nombreyapellido',
+    'rucci', 'ruc', 'cedula', 'identificacion',
+    'telefono', 'celular', 'whatsapp',
+    'motivo', 'ocasion',
+    'cantidadpasteles', 'pasteles', 'cantidad', 'numpasteles',
+    'porciones',
+    'molde', 'moldes',
+    'forma', 'formapastel',
+    'masa', 'sabor',
+    'rellenos', 'relleno',
+    'extras',
+    'decorado', 'decoracion',
+    'mensajepastel', 'mensaje', 'textoentorta',
+    'fechaentrega',
+    'horaentrega', 'hora',
+    'estado',
+    'valortotalusd', 'valortotal', 'total',
+    'abonousd', 'abono', 'anticipo',
+    'saldousd', 'saldo',
+    'formadepago', 'formapago', 'pago',
+    'ntransaccion', 'nrotransaccion', 'transaccion', 'comprobante',
+    'vendedor',
+    'motivoanulacion', 'motivoanulado', 'justificacionanulacion', 'razonanulacion',
+    'anuladoporfecha', 'anuladopor', 'fechaanulacion',
+  ]);
+
+  return generated.map((val, idx) => {
+    const key = normalizedHeaders[idx];
+    if (!knownKeys.has(key) && existingRow && existingRow[idx] !== undefined) {
+      return existingRow[idx];
+    }
+    return val;
+  });
+}
+
+function rowsDiffer(a: (string | number)[], b: string[] | undefined): boolean {
+  if (!b) return true;
+  for (let i = 0; i < a.length; i++) {
+    const av = String(a[i] ?? '').trim();
+    const bv = String(b[i] ?? '').trim();
+    if (av !== bv) return true;
+  }
+  return false;
+}
+
+export async function upsertOrdersToSheet(
+  accessToken: string,
+  spreadsheetId: string,
+  sheetTitle: string,
+  orders: Order[]
+): Promise<{ addedCount: number; updatedCount: number; unchangedCount: number }> {
+  if (isNonOrderTabTitle(sheetTitle)) {
+    throw new Error(
+      `La pestaña "${sheetTitle}" no es una pestaña de pedidos. Selecciona la pestaña "Pedidos" antes de sincronizar.`
+    );
+  }
+
+  const id = extractSpreadsheetId(spreadsheetId);
+  const existingRows = await readSheetValues(accessToken, id, sheetTitle);
+
+  const uniqueIncoming: Order[] = [];
+  const seenIncoming = new Set<string>();
+  for (const ord of orders) {
+    const key = ord.orderNumber.trim();
+    if (!key || seenIncoming.has(key)) continue;
+    seenIncoming.add(key);
+    uniqueIncoming.push(ord);
+  }
+
+  if (existingRows.length === 0 || existingRows[0].length === 0) {
+    const rows = [ORDER_SHEET_HEADERS, ...uniqueIncoming.map(orderToSheetRow)];
+    const writeRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const writeRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${writeRange}?valueInputOption=USER_ENTERED`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: rows }),
+      }
+    );
+    await handleGoogleResponse(writeRes);
+    return { addedCount: uniqueIncoming.length, updatedCount: 0, unchangedCount: 0 };
+  }
+
+  const headers = [...existingRows[0]];
+  const normalizedHeaders = headers.map(normalizeHeaderKey);
+  const ensureColumn = (matchKeys: string[], defaultTitle: string): number => {
+    const existingIdx = normalizedHeaders.findIndex((h) => matchKeys.includes(h));
+    if (existingIdx >= 0) return existingIdx;
+    headers.push(defaultTitle);
+    normalizedHeaders.push(normalizeHeaderKey(defaultTitle));
+    return headers.length - 1;
+  };
+
+  ensureColumn(['estado'], 'Estado');
+  ensureColumn(['vendedor'], 'Vendedor');
+  ensureColumn(
+    ['motivoanulacion', 'motivoanulado', 'justificacionanulacion', 'razonanulacion'],
+    'Motivo Anulación'
+  );
+  ensureColumn(['anuladoporfecha', 'anuladopor', 'fechaanulacion'], 'Anulado Por / Fecha');
+
+  if (headers.length > existingRows[0].length) {
+    const headerRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const headerRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${headerRange}?valueInputOption=USER_ENTERED`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: [headers] }),
+      }
+    );
+    await handleGoogleResponse(headerRes);
+  }
+
+  const orderColIdx = normalizedHeaders.findIndex(
+    (h) => h === 'npedido' || h === 'nropedido' || h === 'numeropedido' || h === 'pedido'
+  );
+
+  const rowIdxByOrderNum = new Map<string, number>();
+  if (orderColIdx >= 0) {
+    for (let i = 1; i < existingRows.length; i++) {
+      const val = String(existingRows[i]?.[orderColIdx] || '').trim();
+      if (val && !rowIdxByOrderNum.has(val)) {
+        rowIdxByOrderNum.set(val, i);
+      }
+    }
+  }
+
+  const batchUpdates: Array<{ range: string; values: (string | number)[][] }> = [];
+  const rowsToAppend: (string | number)[][] = [];
+  let unchangedCount = 0;
+
+  for (const ord of uniqueIncoming) {
+    const key = ord.orderNumber.trim();
+    const matchedIdx = rowIdxByOrderNum.get(key);
+    if (matchedIdx !== undefined && matchedIdx >= 1) {
+      const currentRow = existingRows[matchedIdx];
+      const mergedRow = buildMergedRowForExistingHeaders(headers, currentRow, ord);
+      if (rowsDiffer(mergedRow, currentRow)) {
+        const rowNumber = matchedIdx + 1;
+        batchUpdates.push({
+          range: `${escapeSheetTitle(sheetTitle)}!A${rowNumber}`,
+          values: [mergedRow],
+        });
+      } else {
+        unchangedCount++;
+      }
+    } else {
+      rowsToAppend.push(buildRowForExistingHeaders(headers, ord));
+    }
+  }
+
+  if (batchUpdates.length > 0) {
+    const batchRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:batchUpdate`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          valueInputOption: 'USER_ENTERED',
+          data: batchUpdates,
+        }),
+      }
+    );
+    await handleGoogleResponse(batchRes);
+  }
+
+  if (rowsToAppend.length > 0) {
+    const appendRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const appendRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${appendRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: rowsToAppend }),
+      }
+    );
+    await handleGoogleResponse(appendRes);
+  }
+
+  return {
+    addedCount: rowsToAppend.length,
+    updatedCount: batchUpdates.length,
+    unchangedCount,
+  };
+}
+
+export async function upsertSingleOrderToSheet(
+  accessToken: string,
+  spreadsheetId: string,
+  sheetTitle: string,
+  order: Order
+): Promise<'added' | 'updated' | 'unchanged'> {
+  const res = await upsertOrdersToSheet(accessToken, spreadsheetId, sheetTitle, [order]);
+  if (res.addedCount > 0) return 'added';
+  if (res.updatedCount > 0) return 'updated';
+  return 'unchanged';
+}
+
+export function isNonOrderTabTitle(sheetTitle: string): boolean {
+  const norm = (sheetTitle || '').trim().toLowerCase();
+  return EXCLUDED_PEDIDOS_TABS.has(norm);
+}
+
+export async function cancelOrderInSheet(
+  accessToken: string,
+  spreadsheetId: string,
+  sheetTitle: string,
+  params: {
+    order: Order;
+    reason: string;
+    cancelledBy: string;
+    cancelledAt: string;
+  }
+): Promise<void> {
+  if (isNonOrderTabTitle(sheetTitle)) {
+    throw new Error(
+      `La pestaña "${sheetTitle}" es una hoja de sistema o directorio y no permite anular pedidos.`
+    );
+  }
+
+  const { order, reason, cancelledBy, cancelledAt } = params;
+  const id = extractSpreadsheetId(spreadsheetId);
+  const existingRows = await readSheetValues(accessToken, id, sheetTitle);
+  const auditStamp = `${cancelledBy} (${cancelledAt})`;
+
+  const cancelledOrder: Order = {
+    ...order,
+    status: 'cancelado',
+    cancellationReason: reason.trim(),
+    cancelledBy,
+    cancelledAt,
+  };
+
+  if (existingRows.length === 0 || existingRows[0].length === 0) {
+    const rows = [ORDER_SHEET_HEADERS, orderToSheetRow(cancelledOrder)];
+    const writeRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const writeRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${writeRange}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: rows }),
+      }
+    );
+    await handleGoogleResponse(writeRes);
+    return;
+  }
+
+  const updatedHeaders = [...existingRows[0]];
+  const normalizedHeaders = updatedHeaders.map(normalizeHeaderKey);
+
+  const ensureColumn = (matchKeys: string[], defaultTitle: string): number => {
+    const existingIdx = normalizedHeaders.findIndex((h) => matchKeys.includes(h));
+    if (existingIdx >= 0) return existingIdx;
+    updatedHeaders.push(defaultTitle);
+    normalizedHeaders.push(normalizeHeaderKey(defaultTitle));
+    return updatedHeaders.length - 1;
+  };
+
+  const orderColIdx = findOrderNumberColumnIndex(updatedHeaders);
+  const statusColIdx = ensureColumn(['estado'], 'Estado');
+  const sellerColIdx = ensureColumn(['vendedor'], 'Vendedor');
+  const reasonColIdx = ensureColumn(
+    ['motivoanulacion', 'motivoanulado', 'justificacionanulacion', 'razonanulacion'],
+    'Motivo Anulación'
+  );
+  const cancelledByColIdx = ensureColumn(
+    ['anuladoporfecha', 'anuladopor', 'fechaanulacion'],
+    'Anulado Por / Fecha'
+  );
+
+  // If audit columns didn't exist yet on this sheet, add their headers in row 1
+  if (updatedHeaders.length > existingRows[0].length) {
+    const headerRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+    const headerRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${headerRange}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: [updatedHeaders] }),
+      }
+    );
+    await handleGoogleResponse(headerRes);
+  }
+
+  let matchedRowIndex = -1;
+  if (orderColIdx >= 0) {
+    const targetNumKey = normalizeOrderNumberKey(order.orderNumber);
+    for (let i = 1; i < existingRows.length; i++) {
+      const candidateKey = normalizeOrderNumberKey(String(existingRows[i]?.[orderColIdx] || ''));
+      if (candidateKey && candidateKey === targetNumKey) {
+        matchedRowIndex = i;
+        break;
+      }
+    }
+  }
+
+  if (matchedRowIndex >= 1) {
+    const rowCopy: (string | number)[] = [...(existingRows[matchedRowIndex] || [])];
+    while (rowCopy.length < updatedHeaders.length) {
+      rowCopy.push('');
+    }
+    rowCopy[statusColIdx] = 'Anulado';
+    if (!String(rowCopy[sellerColIdx] || '').trim() && order.vendedor) {
+      rowCopy[sellerColIdx] = order.vendedor;
+    }
+    rowCopy[reasonColIdx] = reason.trim();
+    rowCopy[cancelledByColIdx] = auditStamp;
+
+    const rowNumber = matchedRowIndex + 1;
+    const rowRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A${rowNumber}`);
+    const updateRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${rowRange}?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ values: [rowCopy] }),
+      }
+    );
+    await handleGoogleResponse(updateRes);
+    return;
+  }
+
+  // Order wasn't in the sheet yet — append it marked as Anulado so full audit trail is preserved
+  const rowToAppend = buildRowForExistingHeaders(updatedHeaders, cancelledOrder);
+  const appendRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
+  const appendRes = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${appendRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
-      method: 'PUT',
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ values: rows }),
+      body: JSON.stringify({ values: [rowToAppend] }),
     }
   );
-  await handleGoogleResponse(writeRes);
+  await handleGoogleResponse(appendRes);
 }
 
 export async function appendOrderToSheet(
@@ -660,7 +1160,7 @@ export async function appendOrderToSheet(
 
   const appendRange = encodeURIComponent(`${escapeSheetTitle(sheetTitle)}!A1`);
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${appendRange}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${appendRange}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       headers: {
@@ -723,7 +1223,7 @@ function parseOrderStatus(raw: string): OrderStatus {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
-  if (lower.includes('cancel')) return 'cancelado';
+  if (lower.includes('cancel') || lower.includes('anul')) return 'cancelado';
   if (lower.includes('entreg')) return 'entregado';
   if (lower.includes('listo') || lower.includes('despach')) return 'listo_despacho';
   if (lower.includes('calidad')) return 'control_calidad';
@@ -740,7 +1240,7 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
   const findCol = (candidates: string[]): number =>
     normalizedHeaders.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
 
-  const colOrderNum = findCol(['npedido', 'nropedido', 'numeropedido']);
+  const colOrderNum = findOrderNumberColumnIndex(values[0]);
   const colCreated = findCol(['fecharegistro', 'creado']);
   const colClient = findCol(['cliente', 'nombrecliente', 'nombreyapellido']);
   const colIdNum = findCol(['rucci', 'cedula', 'ruc', 'identificacion']);
@@ -763,6 +1263,13 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
   const colPayment = findCol(['formadepago', 'formapago']);
   const colTxRef = findCol(['ntransaccion', 'nrotransaccion', 'transaccion', 'comprobante']);
   const colSeller = findCol(['vendedor']);
+  const colCancelReason = findCol([
+    'motivoanulacion',
+    'motivoanulado',
+    'justificacionanulacion',
+    'razonanulacion',
+  ]);
+  const colCancelledBy = findCol(['anuladoporfecha', 'anuladopor', 'fechaanulacion']);
 
   const looksLikeProductionSheet =
     colClient >= 0 && (colDelDate >= 0 || colMold >= 0 || colDecor >= 0);
@@ -789,7 +1296,7 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
 
     const customerName = getVal(colClient);
     const rawOrderNum = getVal(colOrderNum);
-    const orderNumber = rawOrderNum || `SH-${String(i).padStart(5, '0')}`;
+    const orderNumber = formatOrderNumberForDisplay(rawOrderNum) || `SH-${String(i).padStart(5, '0')}`;
     if (!customerName && !rawOrderNum) continue;
 
     const rawDough = getVal(colDough, 'Vainilla') || 'Vainilla';
@@ -809,6 +1316,8 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
     const createdAt =
       getVal(colCreated) || new Date().toISOString().slice(0, 16).replace('T', ' ');
     const seller = getVal(colSeller);
+    const cancelReason = getVal(colCancelReason);
+    const cancelledByRaw = getVal(colCancelledBy);
 
     parsedOrders.push({
       id: `ord-${orderNumber}-${i}`,
@@ -853,11 +1362,16 @@ export function parseOrdersFromSheetRows(values: string[][]): Order[] {
       },
       status,
       vendedor: seller || undefined,
+      cancellationReason: cancelReason || undefined,
+      cancelledBy: cancelledByRaw || undefined,
       statusHistory: [
         {
           status,
           timestamp: createdAt,
-          comment: 'Consultado desde Google Sheets.',
+          comment:
+            status === 'cancelado' && cancelReason
+              ? `Pedido anulado: ${cancelReason}`
+              : 'Consultado desde Google Sheets.',
           updatedBy: seller || 'Google Sheets',
         },
       ],

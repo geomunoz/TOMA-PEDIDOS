@@ -1,22 +1,72 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Order } from '../types/order';
 import { BAKERY_INFO, STATUS_LABELS } from '../data/constants';
-import { Printer, Share2, ShieldCheck, MessageCircle, Send, Settings2, FileSpreadsheet } from 'lucide-react';
+import { Printer, Share2, ShieldCheck, MessageCircle, Send, Settings2, FileSpreadsheet, Pencil, Search, History, Check } from 'lucide-react';
 import { openCustomerWhatsAppReceipt } from '../utils/whatsapp';
-import { printThermalViaBrowser } from '../utils/posPrinter';
+import { printThermalViaBrowser, formatPosDeliveryDateWithWeekday, PosTicketType } from '../utils/posPrinter';
 import { BakeryLogo } from './BakeryLogo';
 import { PosPrinterModal } from './PosPrinterModal';
 import { useGoogleSheets } from '../context/GoogleSheetsContext';
 
 interface OfficialReceiptProps {
   order: Order;
+  orders?: Order[];
+  onSelectOrder?: (order: Order) => void;
   onClose?: () => void;
   onOpenSheetsTab?: () => void;
+  onEditOrder?: (order: Order) => void;
 }
 
-export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenSheetsTab }) => {
+export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({
+  order,
+  orders = [],
+  onSelectOrder,
+  onOpenSheetsTab,
+  onEditOrder,
+}) => {
   const [isPosModalOpen, setIsPosModalOpen] = useState<boolean>(false);
+  const [thermalPrintNotice, setThermalPrintNotice] = useState<string | null>(null);
+  const [orderLookupQuery, setOrderLookupQuery] = useState<string>('');
+  const [showOrderLookupList, setShowOrderLookupList] = useState<boolean>(false);
+  const [loadedOrderNotice, setLoadedOrderNotice] = useState<string | null>(null);
   const { needsAuth, sheetConfig, requestAppendOrder, syncStatusMessage } = useGoogleSheets();
+
+  const filteredPastOrders = useMemo(() => {
+    const q = orderLookupQuery.trim().toLowerCase();
+    if (!q) return orders.slice(0, 12);
+    return orders
+      .filter((ord) => {
+        return (
+          ord.orderNumber.toLowerCase().includes(q) ||
+          ord.customer.name.toLowerCase().includes(q) ||
+          (ord.customer.phone || '').toLowerCase().includes(q) ||
+          (ord.customer.idNumber || '').toLowerCase().includes(q) ||
+          ord.deliveryDate.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 15);
+  }, [orders, orderLookupQuery]);
+
+  const handleSelectPastOrder = (selected: Order) => {
+    if (!onSelectOrder) return;
+    onSelectOrder(selected);
+    setShowOrderLookupList(false);
+    setLoadedOrderNotice(
+      `Nota Nº ${selected.orderNumber} (${selected.customer.name}) cargada y lista para reimprimir.`
+    );
+    setTimeout(() => setLoadedOrderNotice(null), 5000);
+  };
+
+  const handleThermalPrint = (ticketType: PosTicketType) => {
+    setThermalPrintNotice(null);
+    printThermalViaBrowser(order, '80mm', ticketType, {
+      onBlocked: () => {
+        setThermalPrintNotice(
+          'Esta vista integrada bloqueó el diálogo de impresión. Abre la aplicación directamente en una pestaña nueva de Chrome/Edge (o usa Vista Previa / POS → USB) para imprimir directo en tu Epson TM-T20II.'
+        );
+      },
+    });
+  };
 
   const handlePrint = () => {
     window.print();
@@ -35,25 +85,158 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
   const statusInfo = STATUS_LABELS[order.status] || STATUS_LABELS.recibido;
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
+      {/* Previous Order Lookup / Reprint Selector - hidden during print */}
+      {orders.length > 0 && onSelectOrder && (
+        <div className="no-print bg-white/90 backdrop-blur-md rounded-2xl border border-[#cfcbe0] p-3.5 sm:p-4 space-y-2.5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#f4effc] text-[#6d28a6] border border-[#dfd2f4] flex items-center justify-center shrink-0">
+                <History className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-bold text-[#1a1826] block leading-tight">
+                  Consultar Orden Anterior para Reimprimir
+                </span>
+                <span className="text-[11px] text-[#544f69] block">
+                  Busca por número de pedido, cliente o teléfono ({orders.length} {orders.length === 1 ? 'orden disponible' : 'órdenes disponibles'})
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowOrderLookupList((prev) => !prev)}
+              className="min-h-[34px] px-3 py-1 text-[11px] font-bold text-[#6d28a6] bg-[#f4effc] hover:bg-[#e8dbfb] border border-[#dfd2f4] rounded-lg transition-colors cursor-pointer"
+            >
+              {showOrderLookupList ? 'Ocultar lista' : `Ver órdenes (${orders.length})`}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div className="sm:col-span-6 relative">
+              <Search className="w-3.5 h-3.5 text-[#544f69] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={orderLookupQuery}
+                onFocus={() => setShowOrderLookupList(true)}
+                onChange={(e) => {
+                  setOrderLookupQuery(e.target.value);
+                  setShowOrderLookupList(true);
+                }}
+                placeholder="Buscar Nº pedido, nombre, CI o teléfono..."
+                className="w-full min-h-[38px] pl-8 pr-3 py-1.5 bg-[#f7f6fc] border border-[#cfcbe0] rounded-xl text-xs text-[#1a1826] placeholder:text-[#7c7693] focus:outline-none focus:border-[#6d28a6]"
+              />
+            </div>
+
+            <div className="sm:col-span-6">
+              <select
+                value={order.id}
+                onChange={(e) => {
+                  const found = orders.find((o) => o.id === e.target.value);
+                  if (found) handleSelectPastOrder(found);
+                }}
+                aria-label="Seleccionar orden anterior"
+                className="w-full min-h-[38px] px-3 py-1.5 bg-[#f7f6fc] border border-[#cfcbe0] rounded-xl text-xs font-semibold text-[#1a1826] focus:outline-none focus:border-[#6d28a6] cursor-pointer"
+              >
+                {orders.map((ord) => (
+                  <option key={ord.id} value={ord.id}>
+                    Nº {ord.orderNumber} · {ord.customer.name} · {ord.deliveryDate} (${ord.financials.totalValue.toFixed(2)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {loadedOrderNotice && (
+            <div className="px-3 py-2 bg-[#ecf7f4] border border-[#bfe2d8] rounded-xl text-[11px] font-semibold text-[#186053] flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span>{loadedOrderNotice}</span>
+            </div>
+          )}
+
+          {showOrderLookupList && (
+            <div className="border border-[#dcd9ea] rounded-xl bg-[#f7f6fc] max-h-56 overflow-y-auto divide-y divide-[#e7e5f2]">
+              {filteredPastOrders.length === 0 ? (
+                <div className="p-3 text-center text-xs text-[#544f69]">
+                  No se encontraron órdenes que coincidan con "{orderLookupQuery}".
+                </div>
+              ) : (
+                filteredPastOrders.map((ord) => {
+                  const isCurrent = ord.id === order.id;
+                  const ordStatus = STATUS_LABELS[ord.status] || STATUS_LABELS.recibido;
+                  return (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => handleSelectPastOrder(ord)}
+                      className={`w-full text-left px-3 py-2 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        isCurrent ? 'bg-[#f4effc]' : 'hover:bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-xs text-[#1a1826]">
+                            Nº {ord.orderNumber}
+                          </span>
+                          <span className="text-xs font-semibold text-[#1a1826] truncate">
+                            {ord.customer.name}
+                          </span>
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${ordStatus.colorClass}`}>
+                            {ordStatus.label}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#544f69] mt-0.5">
+                          Entrega: {formatPosDeliveryDateWithWeekday(ord.deliveryDate)} · {ord.deliveryTime} hrs · Total ${ord.financials.totalValue.toFixed(2)}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+                          isCurrent
+                            ? 'bg-[#6d28a6] text-white'
+                            : 'bg-white border border-[#cfcbe0] text-[#6d28a6]'
+                        }`}
+                      >
+                        {isCurrent ? 'Viendo ahora' : 'Cargar y Reimprimir'}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top action bar - hidden during print */}
-      <div className="no-print bg-white rounded-2xl border border-[#e3e0d8] p-4 space-y-3 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print bg-white/90 backdrop-blur-md rounded-2xl border border-[#cfcbe0] p-3.5 sm:p-4 space-y-3 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#57534e] uppercase tracking-wider">Estado de Taller:</span>
+            <span className="text-xs font-semibold text-[#3e3a52] uppercase tracking-wider">Estado de Taller:</span>
             <span className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${statusInfo.colorClass}`}>
               {statusInfo.label}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 flex-wrap">
+            {onEditOrder && order.status !== 'cancelado' && (
+              <button
+                type="button"
+                onClick={() => onEditOrder(order)}
+                className="min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#6d28a6] bg-[#f4effc] hover:bg-[#e8dbfb] border border-[#dfd2f4] rounded-lg transition-colors cursor-pointer"
+                title="Editar datos de este pedido"
+              >
+                <Pencil className="w-3.5 h-3.5 text-[#6d28a6]" />
+                <span>Editar</span>
+              </button>
+            )}
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#44403c] bg-[#faf8f5] hover:bg-[#f1eee8] border border-[#d6d1c7] rounded-lg transition-colors cursor-pointer"
-              title="Imprimir formato físico"
+              className="min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1a1826] bg-[#f7f6fc] hover:bg-[#eeecf7] border border-[#cfcbe0] rounded-lg transition-colors cursor-pointer"
+              title="Imprimir nota completa en hoja Carta o A4"
             >
-              <Printer className="w-3.5 h-3.5 text-[#6d3b47]" />
-              <span>Imprimir Nota</span>
+              <Printer className="w-3.5 h-3.5 text-[#6d28a6]" />
+              <span>Imprimir Hoja (A4)</span>
             </button>
             <button
               onClick={() => {
@@ -63,99 +246,105 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
                   requestAppendOrder(order);
                 }
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#2d5649] bg-[#eef5f2] hover:bg-[#dfeee8] border border-[#c8ded6] rounded-lg transition-colors cursor-pointer"
+              className="min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#186053] bg-[#ecf7f4] hover:bg-[#ddf1eb] border border-[#a7d6c8] rounded-lg transition-colors cursor-pointer"
               title={
                 needsAuth || !sheetConfig
                   ? 'Conectar y seleccionar hoja de Google Sheets'
                   : `Enviar Nota Nº ${order.orderNumber} a Google Sheets`
               }
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#3a6b5c]" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#186053]" />
               <span>{needsAuth || !sheetConfig ? 'Conectar Sheets' : 'Guardar en Sheets'}</span>
             </button>
             <button
               onClick={handleShareBakeryWhatsApp}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#57534e] bg-[#faf8f5] hover:bg-[#f1eee8] border border-[#e3e0d8] rounded-lg transition-colors cursor-pointer"
+              className="col-span-2 sm:col-span-1 min-h-[42px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#3e3a52] bg-[#f7f6fc] hover:bg-[#eeecf7] border border-[#cfcbe0] rounded-lg transition-colors cursor-pointer"
               title="Escribir a la pastelería"
             >
-              <Share2 className="w-3.5 h-3.5 text-[#57534e]" />
-              <span className="hidden sm:inline">Taller</span>
+              <Share2 className="w-3.5 h-3.5 text-[#3e3a52]" />
+              <span>Taller</span>
             </button>
           </div>
         </div>
 
         {syncStatusMessage && (
-          <div className="px-3 py-2 bg-[#eef5f2] border border-[#c8ded6] rounded-lg text-xs text-[#2d5649] font-medium">
+          <div className="px-3 py-2 bg-[#ecf7f4] border border-[#bfe2d8] rounded-lg text-xs text-[#186053] font-medium">
             {syncStatusMessage}
           </div>
         )}
 
-        {/* Dedicated Prominent POS Thermal Printer Action */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#faf8f5] p-3 rounded-xl border border-[#e3e0d8]">
+        {/* Dedicated Prominent POS Thermal Printer Action (Epson TM-T20II 80mm) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f7f6fc] p-3.5 rounded-xl border border-[#dcd9ea]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#6d3b47] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#6d28a6] text-white flex items-center justify-center shrink-0">
               <Printer className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs font-bold text-[#1f1e1c] flex flex-wrap items-center gap-1.5">
-                <span>Impresora Punto de Venta (POS)</span>
-                <span className="text-[10px] font-semibold uppercase text-[#2d5649] bg-[#eef5f2] px-2 py-0.5 rounded border border-[#c8ded6]">
-                  Tickets Cortos · Ahorro de Papel
-                </span>
+              <span className="text-xs font-bold text-[#1a1826] block">
+                Impresora Térmica Epson TM-T20II (80mm · máx. 10 cm)
               </span>
-              <span className="text-[11px] text-[#57534e]">
-                Imprima tickets cortos y sencillos para cliente o comanda de taller sin desperdiciar papel
+              <span className="text-[11px] text-[#544f69] block">
+                Formato compacto y nítido (máx. 10 cm c/u) con corte automático entre recibo del cliente y comanda
               </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => printThermalViaBrowser(order, '80mm', 'customer')}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#1f1e1c] bg-white hover:bg-[#f5eef0] border border-[#d6d1c7] rounded-lg transition-colors cursor-pointer"
-              title="Imprimir solo ticket de cliente (corto y sencillo)"
+              type="button"
+              onClick={() => handleThermalPrint('customer')}
+              className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1a1826] bg-white hover:bg-[#f4effc] border border-[#cfcbe0] rounded-lg transition-colors cursor-pointer"
+              title="Imprimir recibo detallado para el cliente en rollo 80mm"
             >
-              <Printer className="w-3.5 h-3.5 text-[#6d3b47]" />
-              <span>Ticket Cliente</span>
+              <Printer className="w-3.5 h-3.5 text-[#6d28a6]" />
+              <span>Recibo Cliente</span>
             </button>
             <button
-              onClick={() => printThermalViaBrowser(order, '80mm', 'kitchen')}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#1f1e1c] bg-white hover:bg-[#eef5f2] border border-[#d6d1c7] rounded-lg transition-colors cursor-pointer"
-              title="Imprimir solo comanda de taller (corta y directa)"
+              type="button"
+              onClick={() => handleThermalPrint('kitchen')}
+              className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1a1826] bg-white hover:bg-[#ecf7f4] border border-[#cfcbe0] rounded-lg transition-colors cursor-pointer"
+              title="Imprimir comanda completa de producción para taller en rollo 80mm"
             >
-              <Printer className="w-3.5 h-3.5 text-[#3a6b5c]" />
+              <Printer className="w-3.5 h-3.5 text-[#217868]" />
               <span>Comanda Taller</span>
             </button>
             <button
-              onClick={() => printThermalViaBrowser(order, '80mm', 'all')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#6d3b47] hover:bg-[#572d37] active:scale-95 rounded-lg transition-all cursor-pointer"
-              title="Imprimir ambos tickets en formato corto (80mm)"
+              type="button"
+              onClick={() => handleThermalPrint('all')}
+              className="min-h-[38px] flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#6d28a6] hover:bg-[#561e85] active:scale-95 rounded-lg transition-all cursor-pointer"
+              title="Imprimir recibo del cliente y comanda de taller con corte entre ambos (80mm)"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Ambos Cortos</span>
+              <span>Imprimir Ambos (80mm)</span>
             </button>
             <button
+              type="button"
               onClick={() => setIsPosModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#2d5649] bg-[#eef5f2] hover:bg-[#dfeee8] border border-[#c8ded6] rounded-lg transition-colors cursor-pointer"
-              title="Conectar impresora POS, Bluetooth, USB y opciones"
+              className="min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#186053] bg-[#ecf7f4] hover:bg-[#ddf1eb] border border-[#bfe2d8] rounded-lg transition-colors cursor-pointer"
+              title="Vista previa 80mm, conexión USB, Bluetooth o ajustes Epson TM-T20II"
             >
-              <Settings2 className="w-3.5 h-3.5 text-[#3a6b5c]" />
-              <span>Conectar POS</span>
+              <Settings2 className="w-3.5 h-3.5 text-[#217868]" />
+              <span>Vista Previa / POS</span>
             </button>
           </div>
+          {thermalPrintNotice && (
+            <div className="w-full px-3 py-2 bg-[#fef7ec] border border-[#f3dfc1] rounded-lg text-[11px] text-[#8a4f0e] font-medium">
+              {thermalPrintNotice}
+            </div>
+          )}
         </div>
 
         {/* Dedicated Prominent Customer WhatsApp Action */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#eef5f2] p-3 rounded-xl border border-[#c8ded6]">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#ecf7f4] p-3 rounded-xl border border-[#bfe2d8]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#2d5649] text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#186053] text-white flex items-center justify-center shrink-0">
               <MessageCircle className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs font-bold text-[#1f1e1c] block">
+              <span className="text-xs font-bold text-[#1a1826] block">
                 Enviar Recibo al WhatsApp del Cliente
               </span>
-              <span className="text-[11px] text-[#2d5649]">
+              <span className="text-[11px] text-[#186053]">
                 Destinatario: {order.customer.name} ({order.customer.phone})
               </span>
             </div>
@@ -163,7 +352,7 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
 
           <button
             onClick={handleShareCustomerWhatsApp}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#2d5649] hover:bg-[#23453a] active:scale-95 rounded-lg transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#186053] hover:bg-[#124b40] active:scale-95 rounded-lg transition-all cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Enviar Recibo WhatsApp</span>
@@ -172,10 +361,10 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
       </div>
 
       {/* THE PHYSICAL NOTA DE PEDIDO REPLICA */}
-      <div className="receipt-printable bg-white border border-stone-300 rounded-xl shadow-sm p-6 sm:p-8 text-stone-900 relative">
+      <div className="receipt-printable bg-white border border-stone-300 rounded-xl shadow-sm p-4 sm:p-8 text-stone-900 relative">
         {/* UPPER SLIP: COMPROBANTE DE PAGO Y CLIENTE */}
-        <div className="pb-6">
-          <div className="flex items-start justify-between border-b border-stone-300 pb-4">
+        <div className="pb-5 sm:pb-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-300 pb-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
               <BakeryLogo variant="horizontal" size="md" showSubtitle={false} showTomaPedidos={true} />
               <div className="sm:border-l sm:border-stone-200 sm:pl-3 text-[11px] text-stone-600">
@@ -247,7 +436,7 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
                   <span className="font-semibold text-stone-700">Valor Total:</span>
                   <span className="font-bold font-mono text-stone-900">${order.financials.totalValue.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-xs text-[#6d3b47] font-semibold">
+                <div className="flex justify-between text-xs text-[#6d28a6] font-semibold">
                   <span>Abono (Anticipo):</span>
                   <span className="font-bold font-mono">-${order.financials.depositPaid.toFixed(2)}</span>
                 </div>
@@ -255,7 +444,7 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
                   <span className={order.financials.balanceDue > 0 ? 'text-amber-800' : 'text-stone-700'}>
                     Saldo Pendiente:
                   </span>
-                  <span className={`font-mono text-sm ${order.financials.balanceDue > 0 ? 'text-amber-800' : 'text-[#2d5649]'}`}>
+                  <span className={`font-mono text-sm ${order.financials.balanceDue > 0 ? 'text-amber-800' : 'text-[#186053]'}`}>
                     ${order.financials.balanceDue.toFixed(2)}
                   </span>
                 </div>
@@ -398,7 +587,7 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
             {order.cake.cakeMessage && (
               <div className="flex items-baseline gap-1 pt-0.5 border-t border-stone-200/60">
                 <span className="font-bold text-stone-800 shrink-0">Mensaje pastel:</span>
-                <span className="italic text-[#6d3b47] font-semibold text-[11px]">
+                <span className="italic text-[#6d28a6] font-semibold text-[11px]">
                   "{order.cake.cakeMessage}"
                 </span>
               </div>
@@ -410,7 +599,9 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
             <div className="flex items-center gap-3">
               <div>
                 <span className="text-[9px] uppercase font-bold text-stone-500 block">Fecha Entrega:</span>
-                <span className="font-bold text-stone-900">{order.deliveryDate}</span>
+                <span className="font-bold text-stone-900">
+                  {formatPosDeliveryDateWithWeekday(order.deliveryDate)} ({order.deliveryDate})
+                </span>
               </div>
               <div>
                 <span className="text-[9px] uppercase font-bold text-stone-500 block">Hora:</span>
@@ -420,7 +611,7 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
 
             <div className="text-right">
               <span className="text-[9px] uppercase font-bold text-stone-500 block">Saldo por Cobrar:</span>
-              <span className={`font-mono font-bold text-sm ${order.financials.balanceDue > 0 ? 'text-amber-800' : 'text-[#2d5649]'}`}>
+              <span className={`font-mono font-bold text-sm ${order.financials.balanceDue > 0 ? 'text-amber-800' : 'text-[#186053]'}`}>
                 {order.financials.balanceDue > 0 ? `$${order.financials.balanceDue.toFixed(2)}` : 'CANCELADO ($0.00)'}
               </span>
             </div>
@@ -441,20 +632,20 @@ export const OfficialReceipt: React.FC<OfficialReceiptProps> = ({ order, onOpenS
       </div>
 
       {/* Bottom Dispatch Action Bar - Hidden during print */}
-      <div className="no-print bg-white rounded-2xl border border-[#e3e0d8] p-5 shadow-xs space-y-3">
+      <div className="no-print bg-white/90 backdrop-blur-md rounded-2xl border border-[#dcd9ea] p-5 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
-            <h4 className="font-serif-title font-bold text-[#1f1e1c] text-sm">
+            <h4 className="font-serif-title font-bold text-[#1a1826] text-sm">
               ¿Deseas enviar el comprobante al cliente?
             </h4>
-            <p className="text-xs text-[#57534e] mt-0.5">
+            <p className="text-xs text-[#544f69] mt-0.5">
               Envía el desglose completo de la Nota de Pedido Nº {order.orderNumber} con un solo toque al WhatsApp registrado.
             </p>
           </div>
 
           <button
             onClick={handleShareCustomerWhatsApp}
-            className="w-full sm:w-auto px-5 py-2.5 bg-[#2d5649] hover:bg-[#23453a] active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-5 py-2.5 bg-[#186053] hover:bg-[#124b40] active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Enviar al WhatsApp ({order.customer.phone})</span>

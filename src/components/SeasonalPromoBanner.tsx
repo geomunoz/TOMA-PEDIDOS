@@ -56,16 +56,16 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
   const currentSpecial = specials[activeSpecialIndex];
 
   return (
-    <div className="mt-4 pt-4 border-t border-[#ece9e2] w-full space-y-3">
+    <div className="mt-4 pt-4 border-t border-[#e7e5f2] w-full space-y-3">
       {/* Top Banner Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6d3b47] bg-[#f5eef0] px-2.5 py-0.5 rounded border border-[#e2cfd4] flex items-center gap-1">
-            <Flame className="w-3 h-3 text-[#6d3b47]" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6d28a6] bg-[#f4effc] px-2.5 py-0.5 rounded border border-[#dfd2f4] flex items-center gap-1">
+            <Flame className="w-3 h-3 text-[#6d28a6]" />
             Especiales del Taller Artesanal
           </span>
-          <span className="text-[#a8a29e] text-xs hidden sm:inline">·</span>
-          <span className="text-xs text-[#57534e] font-medium hidden sm:inline">
+          <span className="text-[#9b95ad] text-xs hidden sm:inline">·</span>
+          <span className="text-xs text-[#544f69] font-medium hidden sm:inline">
             Combinaciones recomendadas en Loja
           </span>
         </div>
@@ -73,7 +73,7 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="text-[11px] font-semibold text-[#3a6b5c] hover:text-[#2d5649] transition-colors cursor-pointer"
+          className="text-[11px] font-semibold text-[#217868] hover:text-[#186053] transition-colors cursor-pointer"
         >
           {isExpanded ? 'Ocultar sugerencias' : 'Ver sabores sugeridos'}
         </button>
@@ -92,8 +92,8 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
                   onClick={() => setActiveSpecialIndex(idx)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#6d3b47] text-white font-bold'
-                      : 'bg-[#faf8f5] text-[#44403c] hover:bg-[#f1eee8] border border-[#e3e0d8]'
+                      ? 'bg-[#6d28a6] text-white font-bold'
+                      : 'bg-[#f7f6fc] text-[#3e3a52] hover:bg-[#eeecf7] border border-[#dcd9ea]'
                   }`}
                 >
                   <span>{sp.name}</span>
@@ -103,21 +103,21 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
           </div>
 
           {/* Active Special Showcase Card */}
-          <div className="bg-[#faf8f5] rounded-xl p-3.5 border border-[#e3e0d8] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div className="bg-[#f7f6fc] rounded-xl p-3.5 border border-[#dcd9ea] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
             <div className="space-y-1 max-w-2xl">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-[#1f1e1c]">
+                <span className="text-sm font-bold text-[#1a1826]">
                   {currentSpecial.name}
                 </span>
-                <span className="text-[10px] text-[#6d3b47] bg-[#f5eef0] border border-[#e2cfd4] px-2 py-0.5 rounded font-medium">
+                <span className="text-[10px] text-[#6d28a6] bg-[#f4effc] border border-[#dfd2f4] px-2 py-0.5 rounded font-medium">
                   {currentSpecial.badge}
                 </span>
               </div>
-              <p className="text-[#57534e] text-[11px] leading-relaxed">
+              <p className="text-[#544f69] text-[11px] leading-relaxed">
                 {currentSpecial.description}
               </p>
-              <div className="flex items-center gap-1.5 text-[11px] text-[#2d5649] font-semibold pt-0.5">
-                <Gift className="w-3.5 h-3.5 text-[#3a6b5c] shrink-0" />
+              <div className="flex items-center gap-1.5 text-[11px] text-[#186053] font-semibold pt-0.5">
+                <Gift className="w-3.5 h-3.5 text-[#217868] shrink-0" />
                 <span>{currentSpecial.promo}</span>
               </div>
             </div>
@@ -127,7 +127,7 @@ export const SeasonalPromoBanner: React.FC<SeasonalPromoBannerProps> = ({ onAppl
                 <button
                   type="button"
                   onClick={() => onApplySpecial(currentSpecial)}
-                  className="px-3.5 py-2 bg-[#6d3b47] hover:bg-[#572d37] active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-2 bg-[#6d28a6] hover:bg-[#561e85] active:scale-95 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
                 >
                   <span>Pedir esta combinación</span>
                   <ArrowRight className="w-3.5 h-3.5" />

@@ -272,28 +272,34 @@ export const BakeryLogo: React.FC<BakeryLogoProps> = ({
     );
   };
 
-  // Editorial brand typography in Playfair Display matching the new calm palette
+  // Editorial brand typography in Playfair Display matching the harmonized palette
   const BrandTypography = ({ isCentered = false }: { isCentered?: boolean }) => (
     <div className={`flex flex-col select-none ${isCentered ? 'items-center text-center' : 'items-start text-left'}`}>
-      <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
         <span
-          className="font-serif-title font-bold tracking-tight text-[#1f1e1c] leading-none"
+          className="font-serif-title font-bold tracking-tight text-[#1a1826] leading-none whitespace-nowrap"
           style={{
-            fontSize: size === 'xs' ? '16px' : size === 'sm' ? '20px' : size === 'md' ? '24px' : size === 'lg' ? '30px' : '38px',
+            fontSize: size === 'xs' ? '15px' : size === 'sm' ? '20px' : size === 'md' ? '24px' : size === 'lg' ? '30px' : '38px',
           }}
         >
-          La Viña <span className="text-[#6d3b47] italic">Dulce</span>
+          La Viña <span className="text-[#6d28a6] italic">Dulce</span>
         </span>
 
         {showTomaPedidos && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-widest bg-[#6d3b47] text-white whitespace-nowrap shrink-0">
+          <span
+            className={`inline-flex items-center rounded font-bold uppercase tracking-wider bg-[#6d28a6] text-white whitespace-nowrap shrink-0 ${
+              size === 'xs'
+                ? 'hidden min-[390px]:inline-flex px-1.5 py-0.5 text-[9px]'
+                : 'px-2 py-0.5 text-[11px] tracking-widest'
+            }`}
+          >
             TOMA PEDIDOS
           </span>
         )}
       </div>
 
       {showSubtitle && (
-        <span className="text-[11px] font-medium tracking-wide text-[#57534e] mt-0.5">
+        <span className="text-[11px] font-medium tracking-wide text-[#3e3a52] mt-0.5">
           Pastelería & Panadería · Loja
         </span>
       )}
@@ -319,7 +325,7 @@ export const BakeryLogo: React.FC<BakeryLogoProps> = ({
 
   if (variant === 'stamp') {
     return (
-      <div className={`inline-flex items-center gap-3 p-2.5 bg-[#faf8f5] rounded-xl border border-[#e3e0d8] ${className}`}>
+      <div className={`inline-flex items-center gap-3 p-2.5 bg-[#f7f6fc] rounded-xl border border-[#dcd9ea] ${className}`}>
         <EmblemMark width={dimensions.emblem} height={dimensions.emblem} />
         <BrandTypography isCentered={false} />
       </div>

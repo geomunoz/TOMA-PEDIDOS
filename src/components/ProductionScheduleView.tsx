@@ -1,8 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Order, OrderStatus, CakeShape } from '../types/order';
 import { STATUS_LABELS } from '../data/constants';
+import { UserRole } from '../services/sessionAuth';
 import { useGoogleSheets } from '../context/GoogleSheetsContext';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import {
+  buildProductionWhatsAppText,
+  generateProductionPdf,
+  downloadProductionPdf,
+  openWhatsAppWithText,
+  GeneratedProductionPdf,
+} from '../utils/productionPdf';
 import {
   Calendar,
   Clock,
@@ -14,12 +22,19 @@ import {
   ClipboardList,
   Cake,
   Layers,
-  AlertCircle
+  FileText,
+  Download,
+  Send,
+  X,
+  Pencil,
 } from 'lucide-react';
 
 interface ProductionScheduleViewProps {
   localOrders: Order[];
+  isLoadingOrders?: boolean;
+  userRole: UserRole;
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, comment: string) => void;
+  onEditOrder?: (order: Order) => void;
 }
 
 type DateFilterMode = 'all' | 'today' | 'tomorrow' | 'week' | 'specific';
@@ -38,7 +53,7 @@ function formatDisplayDate(dateStr: string): string {
 }
 
 function pluralizeShape(shape: CakeShape, count: number): string {
-  if (shape === 'Pisos') return count === 1 ? 'de Pisos' : 'de Pisos';
+  if (shape === 'Pisos') return 'de Pisos';
   if (shape === 'Corazón') return count === 1 ? 'Corazón' : 'Corazones';
   if (shape === 'Rectangular') return count === 1 ? 'Rectangular' : 'Rectangulares';
   if (shape === 'Cuadrado') return count === 1 ? 'Cuadrado' : 'Cuadrados';
@@ -47,19 +62,23 @@ function pluralizeShape(shape: CakeShape, count: number): string {
 
 export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
   localOrders,
+  isLoadingOrders = false,
+  userRole,
   onUpdateOrderStatus,
+  onEditOrder,
 }) => {
+  const isAdmin = userRole === 'admin';
+  const isProduccion = userRole === 'produccion';
+  const canEditOrders = userRole === 'admin' || userRole === 'vendedor';
   const {
-    needsAuth,
+    isFirestoreConnected,
+    hasSheetsAccess,
     isLoggingIn,
     authError,
     handleLogin,
-    pedidosFromSheets,
-    pedidosLoaded,
-    isLoadingPedidos,
-    pedidosError,
-    pedidosSourceLabel,
-    loadPedidosFromSheets,
+    sheetConfig,
+    isSyncing,
+    syncMasterOrdersToSheets,
   } = useGoogleSheets();
 
   const todayStr = useMemo(() => toLocalDateStr(new Date()), []);
@@ -77,37 +96,12 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
   const [dateFilter, setDateFilter] = useState<DateFilterMode>('all');
   const [specificDate, setSpecificDate] = useState<string>(todayStr);
   const [copiedWhatsApp, setCopiedWhatsApp] = useState<boolean>(false);
+  const [generatedPdf, setGeneratedPdf] = useState<GeneratedProductionPdf | null>(null);
+  const [showPdfModal, setShowPdfModal] = useState<boolean>(false);
+  const [pdfFeedback, setPdfFeedback] = useState<string | null>(null);
+  const [isSendingPdf, setIsSendingPdf] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (!needsAuth && !pedidosLoaded && !isLoadingPedidos && !pedidosError) {
-      loadPedidosFromSheets();
-    }
-  }, [needsAuth, pedidosLoaded, isLoadingPedidos, pedidosError, loadPedidosFromSheets]);
-
-  // Combine Google Sheets orders (primary when connected) with any session local updates/orders
-  const combinedOrders = useMemo(() => {
-    const localByNumber = new Map(localOrders.map((o) => [o.orderNumber, o]));
-
-    if (!needsAuth && pedidosLoaded && pedidosFromSheets.length > 0) {
-      const mergedMap = new Map<string, Order>();
-      for (const sheetOrder of pedidosFromSheets) {
-        const localMatch = localByNumber.get(sheetOrder.orderNumber);
-        mergedMap.set(sheetOrder.orderNumber, {
-          ...sheetOrder,
-          id: localMatch?.id || sheetOrder.id,
-          status: localMatch?.status || sheetOrder.status,
-        });
-      }
-      for (const localOrd of localOrders) {
-        if (!mergedMap.has(localOrd.orderNumber)) {
-          mergedMap.set(localOrd.orderNumber, localOrd);
-        }
-      }
-      return Array.from(mergedMap.values());
-    }
-
-    return localOrders;
-  }, [needsAuth, pedidosLoaded, pedidosFromSheets, localOrders]);
+  const combinedOrders = localOrders;
 
   // Sort chronologically by fechaEntrega and horaEntrega (closest upcoming first)
   const sortedOrders = useMemo(() => {
@@ -182,7 +176,10 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
     const shapeSummaryText =
       shapeEntries.length > 0
         ? shapeEntries
-            .map(([shape, count]) => `${count} ${count === 1 ? 'Molde' : 'Moldes'} ${pluralizeShape(shape, count)}`)
+            .map(
+              ([shape, count]) =>
+                `${count} ${count === 1 ? 'Molde' : 'Moldes'} ${pluralizeShape(shape, count)}`
+            )
             .join(', ')
         : 'Sin moldes requeridos';
 
@@ -207,51 +204,32 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
     return 'Todos los pedidos (Orden cronológico)';
   }, [dateFilter, todayStr, tomorrowStr, weekEndStr, specificDate]);
 
+  const createCurrentPdf = (): GeneratedProductionPdf => {
+    const fileDateTag =
+      dateFilter === 'today'
+        ? todayStr
+        : dateFilter === 'tomorrow'
+        ? tomorrowStr
+        : dateFilter === 'specific' && specificDate
+        ? specificDate
+        : todayStr;
+
+    return generateProductionPdf({
+      orders: filteredOrders,
+      filterLabel,
+      summaryHeadline: summaryStats.headline,
+      totalPorciones: summaryStats.totalPorciones,
+      fileDateTag,
+    });
+  };
+
   const handleCopyForWhatsApp = async () => {
-    const lines: string[] = [
-      '🎂 *TABULACIÓN PRODUCCIÓN — LA VIÑA DULCE*',
-      `📅 *Filtro:* ${filterLabel}`,
-      `📊 *${summaryStats.headline}*`,
-      `🧁 *Porciones totales:* ${summaryStats.totalPorciones}`,
-      '',
-    ];
-
-    if (filteredOrders.length === 0) {
-      lines.push('• No hay pedidos programados para la fecha seleccionada.');
-    } else {
-      for (const ord of filteredOrders) {
-        const statusInfo = STATUS_LABELS[ord.status]?.label || ord.status;
-        const moldDisplay =
-          ord.cake.moldType &&
-          !ord.cake.moldType.toLowerCase().includes(ord.cake.shape.toLowerCase())
-            ? `${ord.cake.shape} (${ord.cake.moldType})`
-            : ord.cake.moldType || ord.cake.shape;
-
-        const decorParts = [
-          ord.cake.decorationNotes,
-          ord.cake.cakeMessage ? `Texto: "${ord.cake.cakeMessage}"` : '',
-          ord.cake.fillings.length > 0 ? `Rellenos: ${ord.cake.fillings.join(', ')}` : '',
-        ]
-          .filter(Boolean)
-          .join(' | ');
-
-        lines.push(
-          `• 📅 *${formatDisplayDate(ord.deliveryDate)}* ⏰ *${ord.deliveryTime}* — *${ord.customer.name}*`
-        );
-        lines.push(
-          `   🧁 *Molde:* ${moldDisplay} | *Cant:* ${ord.cake.cakeCount} | *Porciones:* ${ord.cake.portions} | *Masa:* ${
-            ord.cake.dough === 'Otra' && ord.cake.customDoughText
-              ? ord.cake.customDoughText
-              : ord.cake.dough
-          }`
-        );
-        lines.push(`   🎨 *Decorado:* ${decorParts || 'Estándar taller'}`);
-        lines.push(`   📌 *Estado:* ${statusInfo}`);
-        lines.push('');
-      }
-    }
-
-    const reportText = lines.join('\n').trim();
+    const reportText = buildProductionWhatsAppText({
+      orders: filteredOrders,
+      filterLabel,
+      summaryHeadline: summaryStats.headline,
+      totalPorciones: summaryStats.totalPorciones,
+    });
 
     try {
       await navigator.clipboard.writeText(reportText);
@@ -271,12 +249,78 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
     }
   };
 
+  const handleOpenPdfModal = () => {
+    const pdf = createCurrentPdf();
+    setGeneratedPdf(pdf);
+    setPdfFeedback(null);
+    setShowPdfModal(true);
+  };
+
   const handlePrintWorksheet = () => {
-    window.print();
+    setShowPdfModal(false);
+    setTimeout(() => {
+      window.print();
+    }, 60);
+  };
+
+  const handleDownloadPdf = (existingPdf?: GeneratedProductionPdf | null) => {
+    const pdf = existingPdf || createCurrentPdf();
+    setGeneratedPdf(pdf);
+    downloadProductionPdf(pdf.blob, pdf.fileName);
+    setPdfFeedback(`PDF descargado: ${pdf.fileName}`);
+  };
+
+  const handleSendPdfToWhatsApp = async (existingPdf?: GeneratedProductionPdf | null) => {
+    setIsSendingPdf(true);
+    setPdfFeedback(null);
+    try {
+      const pdf = existingPdf || createCurrentPdf();
+      setGeneratedPdf(pdf);
+
+      const waText = buildProductionWhatsAppText({
+        orders: filteredOrders,
+        filterLabel,
+        summaryHeadline: summaryStats.headline,
+        totalPorciones: summaryStats.totalPorciones,
+        pdfFileName: pdf.fileName,
+      });
+
+      const canNativeShareFile =
+        typeof navigator !== 'undefined' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [pdf.file] });
+
+      if (canNativeShareFile) {
+        try {
+          await navigator.share({
+            files: [pdf.file],
+            title: 'Tabulación Producción — La Viña Dulce',
+            text: waText,
+          });
+          setPdfFeedback(`PDF compartido (${pdf.fileName}).`);
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            return;
+          }
+          // Fall through to download + WhatsApp web link
+        }
+      }
+
+      downloadProductionPdf(pdf.blob, pdf.fileName);
+      openWhatsAppWithText(
+        `${waText}\n\n📎 *Adjunto:* ${pdf.fileName} (descargado en este dispositivo para enviar en el chat).`
+      );
+      setPdfFeedback(
+        `PDF descargado (${pdf.fileName}). Se abrió WhatsApp para que adjuntes el archivo.`
+      );
+    } finally {
+      setIsSendingPdf(false);
+    }
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
       {/* Print-Only Worksheet Header */}
       <div className="hidden print-only border-b-2 border-black pb-3 mb-4">
         <div className="flex items-start justify-between">
@@ -299,65 +343,81 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
       </div>
 
       {/* Top Header & Quick Actions (hidden when printing) */}
-      <div className="bg-white rounded-2xl border border-[#e3e0d8] p-5 sm:p-6 space-y-5 no-print">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#ece9e2] pb-5">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#cfcbe0] p-4 sm:p-6 space-y-4 sm:space-y-5 no-print shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e7e5f2] pb-4 sm:pb-5">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2d5649] bg-[#eef5f2] px-2.5 py-0.5 rounded border border-[#c8ded6]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#3e3a52]">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#186053]">
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span>Área de Taller y Pastelería</span>
               </span>
-              {!needsAuth && pedidosLoaded && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534e]">
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#3a6b5c]" />
-                  <span>{pedidosSourceLabel || 'Google Sheets conectado'}</span>
-                </span>
+              {isFirestoreConnected && (
+                <>
+                  <span aria-hidden="true" className="text-[#9b95ad]">·</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[#3e3a52]">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#186053]" />
+                    <span>
+                      Base de Datos en Tiempo Real
+                      {hasSheetsAccess && sheetConfig ? ` · Respaldo: ${sheetConfig.spreadsheetTitle}` : ''}
+                    </span>
+                  </span>
+                </>
               )}
             </div>
-            <h2 className="font-serif-title text-2xl font-bold text-[#1f1e1c] mt-1.5">
+            <h2 className="font-serif-title text-xl sm:text-2xl font-bold text-[#1a1826] mt-1">
               Tabulación Producción
             </h2>
-            <p className="text-xs sm:text-sm text-[#57534e] mt-0.5">
-              Pedidos ordenados cronológicamente por fecha y hora de entrega (los más próximos primero). Vista operativa sin precios.
+            <p className="text-xs sm:text-sm text-[#3e3a52] mt-0.5 leading-snug">
+              Pedidos ordenados cronológicamente por fecha y hora de entrega. Los cambios de estado se guardan en vivo y se reflejan en Sheets.
             </p>
           </div>
 
-          {/* Envío Rápido a Producción + Google Sheets Refresh */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {!needsAuth && (
+          {/* Envío Rápido a Producción + Google Sheets Backup */}
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-2 w-full lg:w-auto">
+            {hasSheetsAccess && localOrders.length > 0 && (
               <button
                 type="button"
-                disabled={isLoadingPedidos}
-                onClick={() => loadPedidosFromSheets(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#44403c] bg-[#faf8f5] hover:bg-[#efece6] border border-[#d6d1c7] rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                disabled={isSyncing || isLoadingOrders}
+                onClick={() => syncMasterOrdersToSheets(localOrders)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 text-xs font-semibold text-[#1a1826] bg-[#f7f6fc] hover:bg-[#eeecf7] border border-[#cfcbe0] rounded-xl transition-colors cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPedidos ? 'animate-spin' : ''}`} />
-                <span>{isLoadingPedidos ? 'Consultando...' : 'Actualizar Sheets'}</span>
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? 'Respaldando...' : 'Respaldar en Sheets'}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleCopyForWhatsApp}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#3a6b5c] hover:bg-[#2d5649] rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-bold text-[#186053] bg-[#ecf7f4] hover:bg-[#ddf1eb] border border-[#a7d6c8] rounded-xl transition-colors cursor-pointer"
             >
               {copiedWhatsApp ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>¡Copiado para WhatsApp!</span>
+                  <span>¡Copiado!</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4" />
-                  <span>Copiar reporte para WhatsApp</span>
+                  <span>Copiar texto WhatsApp</span>
                 </>
               )}
             </button>
 
             <button
               type="button"
-              onClick={handlePrintWorksheet}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#6d3b47] hover:bg-[#572d37] rounded-xl transition-colors cursor-pointer"
+              disabled={isSendingPdf}
+              onClick={() => handleSendPdfToWhatsApp()}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-bold text-white bg-[#186053] hover:bg-[#124b40] rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-4 h-4" />
+              <span>{isSendingPdf ? 'Generando PDF...' : 'Enviar PDF por WhatsApp'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenPdfModal}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-bold text-white bg-[#6d28a6] hover:bg-[#561e85] rounded-xl transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Imprimir / PDF</span>
@@ -365,48 +425,49 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
           </div>
         </div>
 
-        {/* Google Sheets Sign-In prompt if not yet connected */}
-        {needsAuth && (
-          <div className="p-4 bg-[#faf8f5] border border-[#e3e0d8] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs text-[#44403c] space-y-0.5">
-              <strong className="text-[#1f1e1c] flex items-center gap-1.5">
-                <FileSpreadsheet className="w-4 h-4 text-[#3a6b5c]" />
-                <span>Conectar con Google Sheets para consultar pedidos en vivo</span>
+        {pdfFeedback && (
+          <div className="p-3 bg-[#ecf7f4] border border-[#a7d6c8] rounded-xl flex items-center justify-between gap-2 text-xs text-[#186053]">
+            <div className="flex items-center gap-2 font-medium">
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>{pdfFeedback}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPdfFeedback(null)}
+              aria-label="Cerrar aviso"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center hover:bg-[#ddf1eb] rounded-md cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Cloud Database Sign-In prompt if not yet connected */}
+        {!isFirestoreConnected && (
+          <div className="p-3.5 sm:p-4 bg-[#f7f6fc] border border-[#cfcbe0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-[#3e3a52] space-y-0.5">
+              <strong className="text-[#1a1826] flex items-center gap-1.5">
+                <FileSpreadsheet className="w-4 h-4 text-[#186053] shrink-0" />
+                <span>Conectar con Google para ver pedidos en tiempo real</span>
               </strong>
-              <span className="block text-[11px] text-[#57534e]">
-                Inicia sesión con tu cuenta de Google para leer directamente los pedidos desde &quot;Base de Datos Pedidos&quot;. Mientras tanto se muestran los pedidos locales disponibles.
+              <span className="block text-[11px] text-[#3e3a52]">
+                Inicia sesión con la cuenta de Google autorizada para consultar y actualizar la cola de producción en vivo.
               </span>
               {authError && (
-                <span className="block text-rose-700 font-medium pt-0.5">{authError}</span>
+                <span className="block text-rose-800 font-medium pt-0.5">{authError}</span>
               )}
             </div>
-            <div className="shrink-0">
+            <div className="shrink-0 w-full sm:w-auto">
               <GoogleSignInButton onClick={handleLogin} isLoading={isLoggingIn} />
             </div>
           </div>
         )}
 
-        {!needsAuth && pedidosError && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-rose-800">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{pedidosError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => loadPedidosFromSheets(true)}
-              className="px-2.5 py-1 bg-white border border-rose-300 rounded-lg font-semibold cursor-pointer"
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
-
         {/* Date Filter Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#57534e] mr-1 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#6d3b47]" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#3e3a52] mr-1 flex items-center gap-1.5 w-full sm:w-auto mb-1 sm:mb-0">
+              <Calendar className="w-3.5 h-3.5 text-[#6d28a6]" />
               <span>Entrega:</span>
             </span>
 
@@ -423,10 +484,10 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
                   key={btn.id}
                   type="button"
                   onClick={() => setDateFilter(btn.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#6d3b47] text-white border-[#6d3b47]'
-                      : 'bg-[#faf8f5] text-[#44403c] border-[#e3e0d8] hover:bg-[#efece6]'
+                      ? 'bg-[#6d28a6] text-white border-[#6d28a6]'
+                      : 'bg-[#f7f6fc] text-[#1a1826] border-[#cfcbe0] hover:bg-[#eeecf7]'
                   }`}
                 >
                   {btn.label}
@@ -439,49 +500,49 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
                 type="date"
                 value={specificDate}
                 onChange={(e) => setSpecificDate(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-white border border-[#d6d1c7] rounded-lg focus:ring-2 focus:ring-[#6d3b47]/25 focus:border-[#6d3b47] focus:outline-none font-mono"
+                className="min-h-[40px] px-3 py-1.5 text-xs bg-white border border-[#cfcbe0] rounded-lg focus:ring-2 focus:ring-[#6d28a6]/25 focus:border-[#6d28a6] focus:outline-none font-mono text-[#1a1826]"
               />
             )}
           </div>
 
-          <span className="text-xs font-medium text-[#57534e]">
+          <span className="text-xs font-medium text-[#3e3a52]">
             Mostrando <strong>{filteredOrders.length}</strong> pedido(s) · {filterLabel}
           </span>
         </div>
       </div>
 
       {/* Top Operational Summary Cards (NO prices) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-        <div className="bg-white rounded-xl border border-[#e3e0d8] p-5 space-y-1.5 md:col-span-1">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 no-print">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-[#cfcbe0] p-4 sm:p-5 space-y-1.5 md:col-span-1 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52]">
               Resumen Total de Pasteles
             </span>
-            <Cake className="w-4 h-4 text-[#6d3b47]" />
+            <Cake className="w-4 h-4 text-[#6d28a6]" />
           </div>
-          <div className="text-2xl font-bold font-mono text-[#1f1e1c]">
+          <div className="text-2xl font-bold font-mono text-[#1a1826]">
             {summaryStats.totalPasteles} {summaryStats.totalPasteles === 1 ? 'pastel' : 'pasteles'}
           </div>
-          <p className="text-xs font-semibold text-[#6d3b47] leading-snug">
+          <p className="text-xs font-semibold text-[#6d28a6] leading-snug">
             {summaryStats.headline}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#e3e0d8] p-5 space-y-2">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-[#cfcbe0] p-4 sm:p-5 space-y-2 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52]">
               Moldes Requeridos en Taller
             </span>
-            <Layers className="w-4 h-4 text-[#3a6b5c]" />
+            <Layers className="w-4 h-4 text-[#186053]" />
           </div>
           {summaryStats.specificMolds.length === 0 ? (
-            <p className="text-xs text-[#78716c]">Sin moldes pendientes para este filtro.</p>
+            <p className="text-xs text-[#544f69]">Sin moldes pendientes para este filtro.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {summaryStats.specificMolds.map(([moldName, count]) => (
                 <span
                   key={moldName}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-[#eef5f2] text-[#2d5649] border border-[#c8ded6] rounded-md"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-[#ecf7f4] text-[#186053] border border-[#a7d6c8] rounded-md"
                 >
                   <span>{moldName}</span>
                   <span className="font-mono font-bold">×{count}</span>
@@ -491,21 +552,21 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
           )}
         </div>
 
-        <div className="bg-white rounded-xl border border-[#e3e0d8] p-5 space-y-2">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-[#cfcbe0] p-4 sm:p-5 space-y-2 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52]">
               Porciones & Masas
             </span>
-            <Clock className="w-4 h-4 text-[#3a6b5c]" />
+            <Clock className="w-4 h-4 text-[#186053]" />
           </div>
-          <div className="text-2xl font-bold font-mono text-[#2d5649]">
+          <div className="text-2xl font-bold font-mono text-[#186053]">
             {summaryStats.totalPorciones} porciones
           </div>
           <div className="flex flex-wrap gap-1.5">
             {summaryStats.doughs.map(([doughName, count]) => (
               <span
                 key={doughName}
-                className="text-[11px] font-medium px-2 py-0.5 bg-[#faf8f5] text-[#44403c] border border-[#e3e0d8] rounded"
+                className="text-[11px] font-medium px-2 py-0.5 bg-[#f7f6fc] text-[#1a1826] border border-[#cfcbe0] rounded"
               >
                 {doughName}: <strong className="font-mono">{count}</strong>
               </span>
@@ -514,137 +575,175 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
         </div>
       </div>
 
-      {/* Clean Workshop Production Table (Zero prices) */}
-      <div className="bg-white rounded-2xl border border-[#e3e0d8] overflow-hidden print-table-card">
-        {filteredOrders.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <ClipboardList className="w-8 h-8 text-[#a8a29e] mx-auto" />
-            <h3 className="font-serif-title text-lg font-bold text-[#1f1e1c]">
-              No hay pedidos programados para esta fecha
-            </h3>
-            <p className="text-xs text-[#57534e]">
-              Cambia el filtro de fecha o actualiza desde Google Sheets para ver más pedidos.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs production-print-table">
-              <thead className="bg-[#faf8f5] border-b border-[#e3e0d8] text-[#1f1e1c]">
-                <tr>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
-                    Fecha / Hora Entrega
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
-                    Cliente
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
-                    Molde
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] text-center whitespace-nowrap">
-                    Cantidad
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] text-center whitespace-nowrap">
-                    Porciones
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] min-w-[260px]">
-                    Decorado
-                  </th>
-                  <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
-                    Estado
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ece9e2]">
-                {filteredOrders.map((order) => {
-                  const statusMeta = STATUS_LABELS[order.status] || {
-                    label: order.status,
-                    colorClass: 'text-stone-700 bg-stone-100 border-stone-200',
-                  };
-                  const doughDisplay =
-                    order.cake.dough === 'Otra' && order.cake.customDoughText
-                      ? order.cake.customDoughText
-                      : order.cake.dough;
+      {/* Empty State */}
+      {filteredOrders.length === 0 ? (
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#cfcbe0] p-8 sm:p-12 text-center space-y-2 shadow-xs">
+          <ClipboardList className="w-8 h-8 text-[#6d6882] mx-auto" />
+          <h3 className="font-serif-title text-lg font-bold text-[#1a1826]">
+            No hay pedidos programados para esta fecha
+          </h3>
+          <p className="text-xs text-[#3e3a52]">
+            Cambia el filtro de fecha o actualiza desde Google Sheets para ver más pedidos.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* MOBILE-FIRST CARD VIEW (< md, hidden on print) */}
+          <div className="md:hidden space-y-3 no-print">
+            {filteredOrders.map((order) => {
+              const statusMeta = STATUS_LABELS[order.status] || {
+                label: order.status,
+                colorClass: 'text-stone-800 bg-stone-100 border-stone-300',
+              };
+              const doughDisplay =
+                order.cake.dough === 'Otra' && order.cake.customDoughText
+                  ? order.cake.customDoughText
+                  : order.cake.dough;
 
-                  const extrasList: string[] = [];
-                  if (order.cake.hasEdiblePaper) extrasList.push('Papel comestible');
-                  if (order.cake.hasTopper) extrasList.push('Topper');
-                  if (order.cake.hasCustomTopper) {
-                    extrasList.push(order.cake.customTopperText || 'Topper especial');
-                  }
+              const extrasList: string[] = [];
+              if (order.cake.hasEdiblePaper) extrasList.push('Papel comestible');
+              if (order.cake.hasTopper) extrasList.push('Topper');
+              if (order.cake.hasCustomTopper) {
+                extrasList.push(order.cake.customTopperText || 'Topper especial');
+              }
 
-                  return (
-                    <tr
-                      key={order.id}
-                      className="hover:bg-[#faf8f5]/80 align-top transition-colors"
+              return (
+                <article
+                  key={`mobile-${order.id}`}
+                  className="bg-white/92 backdrop-blur-md rounded-2xl border border-[#cfcbe0] overflow-hidden shadow-xs"
+                >
+                  {/* Card Top Strip: Order Number + Delivery Date/Time + Status */}
+                  <div className="bg-[#f7f6fc] border-b border-[#dcd9ea] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="font-mono font-bold text-sm text-[#6d28a6] bg-[#f4effc] border border-[#dfd2f4] px-2 py-0.5 rounded-md tabular-nums">
+                        Nº {order.orderNumber}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#1a1826] tabular-nums">
+                        {formatDisplayDate(order.deliveryDate)} · {order.deliveryTime || '--:--'}
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${statusMeta.colorClass}`}
                     >
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="font-mono font-bold text-[#1f1e1c] text-xs">
-                          {formatDisplayDate(order.deliveryDate)}
-                        </div>
-                        <div className="font-mono text-[#6d3b47] font-semibold text-xs mt-0.5">
-                          {order.deliveryTime || '--:--'}
-                        </div>
-                        <div className="font-mono text-[10px] text-[#78716c] mt-0.5">
-                          Nº {order.orderNumber}
-                        </div>
-                      </td>
+                      {statusMeta.label}
+                    </span>
+                  </div>
 
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#1f1e1c]">{order.customer.name}</div>
-                        <div className="text-[11px] text-[#57534e] mt-0.5">
-                          {order.cake.occasion}
-                        </div>
-                      </td>
+                  <div className="p-4 space-y-3">
+                    {/* Customer & Occasion */}
+                    <div>
+                      <h3 className="text-base font-bold text-[#1a1826] leading-snug">
+                        {order.customer.name}
+                      </h3>
+                      <p className="text-xs font-medium text-[#3e3a52] mt-0.5">
+                        {order.cake.occasion}
+                      </p>
+                    </div>
 
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#2d5649]">{order.cake.shape}</div>
-                        {order.cake.moldType && (
-                          <div className="text-[11px] text-[#44403c] mt-0.5">
-                            {order.cake.moldType}
-                          </div>
-                        )}
-                        <div className="text-[11px] text-[#57534e] mt-0.5">
-                          Masa: {doughDisplay}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-sm text-[#1f1e1c]">
-                        {order.cake.cakeCount}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-center font-mono font-bold text-sm text-[#6d3b47]">
-                        {order.cake.portions}
-                      </td>
-
-                      <td className="px-4 py-3.5 space-y-1">
-                        {order.cake.decorationNotes && (
-                          <p className="text-[#1f1e1c] leading-relaxed">
-                            {order.cake.decorationNotes}
-                          </p>
-                        )}
-                        {order.cake.cakeMessage && (
-                          <p className="text-[11px] font-semibold text-[#6d3b47]">
-                            Texto en torta: &ldquo;{order.cake.cakeMessage}&rdquo;
-                          </p>
-                        )}
-                        {(order.cake.fillings.length > 0 || extrasList.length > 0) && (
-                          <p className="text-[11px] text-[#57534e]">
-                            {order.cake.fillings.length > 0 && (
-                              <span>Rellenos: {order.cake.fillings.join(', ')}</span>
-                            )}
-                            {order.cake.fillings.length > 0 && extrasList.length > 0 && ' · '}
-                            {extrasList.length > 0 && <span>Extras: {extrasList.join(', ')}</span>}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${statusMeta.colorClass}`}
-                        >
-                          {statusMeta.label}
+                    {/* Workshop Spec Grid: Molde, Cantidad, Porciones */}
+                    <div className="grid grid-cols-3 gap-2 bg-[#f7f6fc] border border-[#dcd9ea] rounded-xl p-3 text-xs">
+                      <div className="col-span-3 sm:col-span-1 border-b border-[#dcd9ea] pb-2 mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#544f69] block">
+                          Molde &amp; Masa
                         </span>
-                        <div className="mt-1.5 no-print">
+                        <span className="font-bold text-[#186053] text-sm block mt-0.5">
+                          {order.cake.shape}
+                          {order.cake.moldType && order.cake.moldType !== order.cake.shape
+                            ? ` · ${order.cake.moldType}`
+                            : ''}
+                        </span>
+                        <span className="text-xs text-[#3e3a52] block mt-0.5">
+                          Masa: <strong>{doughDisplay}</strong>
+                        </span>
+                      </div>
+
+                      <div className="col-span-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#544f69] block">
+                          Cantidad
+                        </span>
+                        <span className="font-mono font-bold text-base text-[#1a1826] tabular-nums">
+                          {order.cake.cakeCount}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#544f69] block">
+                          Porciones
+                        </span>
+                        <span className="font-mono font-bold text-base text-[#6d28a6] tabular-nums">
+                          {order.cake.portions} porc.
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Rellenos */}
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52] block">
+                        Rellenos:
+                      </span>
+                      {order.cake.fillings && order.cake.fillings.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {order.cake.fillings.map((filling) => (
+                            <span
+                              key={filling}
+                              className="inline-block px-2.5 py-1 text-xs font-semibold bg-[#ecf7f4] text-[#186053] border border-[#bfe2d8] rounded-md"
+                            >
+                              {filling}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-[#544f69] italic">Sin especificar</span>
+                      )}
+                    </div>
+
+                    {/* Decorado */}
+                    <div className="bg-[#f7f6fc] border border-[#dcd9ea] rounded-xl p-3 space-y-1 text-xs">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#544f69] block">
+                        Decorado &amp; Detalles
+                      </span>
+                      {order.cake.decorationNotes && (
+                        <p className="text-[#1a1826] leading-relaxed">
+                          {order.cake.decorationNotes}
+                        </p>
+                      )}
+                      {order.cake.cakeMessage && (
+                        <p className="font-semibold text-[#6d28a6]">
+                          Texto en torta: &ldquo;{order.cake.cakeMessage}&rdquo;
+                        </p>
+                      )}
+                      {extrasList.length > 0 && (
+                        <p className="text-[#3e3a52]">
+                          <strong>Extras:</strong> {extrasList.join(', ')}
+                        </p>
+                      )}
+                      {!order.cake.decorationNotes &&
+                        !order.cake.cakeMessage &&
+                        extrasList.length === 0 && (
+                          <span className="text-[#544f69] italic">Estándar taller</span>
+                        )}
+                    </div>
+
+                    {order.status === 'cancelado' && order.cancellationReason && (
+                      <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-800 space-y-0.5">
+                        <span className="font-bold block">
+                          Motivo anulación: {order.cancellationReason}
+                        </span>
+                        {order.vendedor && (
+                          <span className="block text-[10px]">
+                            Vendedor original: {order.vendedor}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Status Control & Role-Based Edit Button */}
+                    <div className="pt-1 space-y-2.5">
+                      {isAdmin && (
+                        <div>
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52] block mb-1">
+                            Actualizar Estado
+                          </label>
                           <select
                             aria-label={`Cambiar estado de pedido ${order.orderNumber}`}
                             value={order.status}
@@ -657,7 +756,7 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
                                 `Estado actualizado a ${nextLabel} desde Tabulación Producción.`
                               );
                             }}
-                            className="px-2 py-1 text-[11px] bg-[#faf8f5] border border-[#d6d1c7] rounded-md text-[#1f1e1c] focus:outline-none focus:border-[#3a6b5c] cursor-pointer"
+                            className="w-full min-h-[44px] px-3 py-2 text-sm font-semibold bg-[#f7f6fc] border border-[#cfcbe0] rounded-xl text-[#1a1826] focus:outline-none focus:border-[#186053] cursor-pointer"
                           >
                             {Object.entries(STATUS_LABELS).map(([key, meta]) => (
                               <option key={key} value={key}>
@@ -666,15 +765,405 @@ export const ProductionScheduleView: React.FC<ProductionScheduleViewProps> = ({
                             ))}
                           </select>
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      )}
+
+                      {isProduccion && order.status !== 'cancelado' && order.status !== 'entregado' && (
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e3a52] block mb-1">
+                            Cambiar Estado (Taller)
+                          </span>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              disabled={order.status === 'en_produccion'}
+                              onClick={() =>
+                                onUpdateOrderStatus(
+                                  order.id,
+                                  'en_produccion',
+                                  'Estado actualizado a En Producción por Taller.'
+                                )
+                              }
+                              className={`min-h-[42px] px-3 py-2 text-xs font-bold rounded-xl border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                                order.status === 'en_produccion'
+                                  ? 'bg-[#fef3c7] text-[#92400e] border-[#f59e0b]'
+                                  : 'bg-[#f7f6fc] text-[#1a1826] border-[#cfcbe0] hover:bg-[#fef3c7]'
+                              }`}
+                            >
+                              En producción
+                            </button>
+                            <button
+                              type="button"
+                              disabled={order.status === 'listo_despacho'}
+                              onClick={() =>
+                                onUpdateOrderStatus(
+                                  order.id,
+                                  'listo_despacho',
+                                  'Estado actualizado a Listo por Taller.'
+                                )
+                              }
+                              className={`min-h-[42px] px-3 py-2 text-xs font-bold rounded-xl border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                                order.status === 'listo_despacho'
+                                  ? 'bg-[#dcfce7] text-[#166534] border-[#22c55e]'
+                                  : 'bg-[#f7f6fc] text-[#1a1826] border-[#cfcbe0] hover:bg-[#dcfce7]'
+                              }`}
+                            >
+                              Listo
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {canEditOrders && onEditOrder && order.status !== 'cancelado' && (
+                        <button
+                          type="button"
+                          onClick={() => onEditOrder(order)}
+                          className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#6d28a6] bg-[#f4effc] hover:bg-[#e8dbfb] border border-[#dfd2f4] rounded-xl transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Editar Pedido</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-        )}
-      </div>
+
+          {/* DESKTOP & PRINT TABLE (md+ and always visible when printing, Zero prices) */}
+          <div className="hidden md:block print:block bg-white/92 backdrop-blur-md rounded-2xl border border-[#cfcbe0] overflow-hidden print-table-card shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs production-print-table">
+                <thead className="bg-[#f7f6fc] border-b border-[#dcd9ea] text-[#1a1826]">
+                  <tr>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                      Nº Pedido
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                      Fecha / Hora Entrega
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                      Cliente
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                      Molde
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] min-w-[140px]">
+                      Rellenos
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] text-center whitespace-nowrap">
+                      Cantidad
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] text-center whitespace-nowrap">
+                      Porciones
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] min-w-[220px]">
+                      Decorado
+                    </th>
+                    <th className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
+                      Estado
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e7e5f2]">
+                  {filteredOrders.map((order) => {
+                    const statusMeta = STATUS_LABELS[order.status] || {
+                      label: order.status,
+                      colorClass: 'text-stone-800 bg-stone-100 border-stone-300',
+                    };
+                    const doughDisplay =
+                      order.cake.dough === 'Otra' && order.cake.customDoughText
+                        ? order.cake.customDoughText
+                        : order.cake.dough;
+
+                    const extrasList: string[] = [];
+                    if (order.cake.hasEdiblePaper) extrasList.push('Papel comestible');
+                    if (order.cake.hasTopper) extrasList.push('Topper');
+                    if (order.cake.hasCustomTopper) {
+                      extrasList.push(order.cake.customTopperText || 'Topper especial');
+                    }
+
+                    return (
+                      <tr
+                        key={order.id}
+                        className="hover:bg-[#f7f6fc]/80 align-top transition-colors"
+                      >
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="font-mono font-bold text-[#6d28a6] text-xs tabular-nums">
+                            Nº {order.orderNumber}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-mono font-bold text-[#1a1826] text-xs tabular-nums">
+                            {formatDisplayDate(order.deliveryDate)}
+                          </div>
+                          <div className="font-mono text-[#6d28a6] font-semibold text-xs mt-0.5 tabular-nums">
+                            {order.deliveryTime || '--:--'}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="font-bold text-[#1a1826]">{order.customer.name}</div>
+                          <div className="text-[11px] text-[#3e3a52] mt-0.5">
+                            {order.cake.occasion}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="font-bold text-[#186053]">{order.cake.shape}</div>
+                          {order.cake.moldType && (
+                            <div className="text-[11px] text-[#3e3a52] mt-0.5">
+                              {order.cake.moldType}
+                            </div>
+                          )}
+                          <div className="text-[11px] text-[#3e3a52] mt-0.5">
+                            Masa: {doughDisplay}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          {order.cake.fillings && order.cake.fillings.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {order.cake.fillings.map((filling) => (
+                                <span
+                                  key={filling}
+                                  className="inline-block px-2 py-0.5 text-[11px] font-medium bg-[#f7f6fc] text-[#1a1826] border border-[#cfcbe0] rounded-md"
+                                >
+                                  {filling}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[#544f69] italic">
+                              Sin especificar
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-sm text-[#1a1826] tabular-nums">
+                          {order.cake.cakeCount}
+                        </td>
+
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-sm text-[#6d28a6] tabular-nums">
+                          {order.cake.portions}
+                        </td>
+
+                        <td className="px-4 py-3.5 space-y-1">
+                          {order.cake.decorationNotes && (
+                            <p className="text-[#1a1826] leading-relaxed">
+                              {order.cake.decorationNotes}
+                            </p>
+                          )}
+                          {order.cake.cakeMessage && (
+                            <p className="text-[11px] font-semibold text-[#6d28a6]">
+                              Texto en torta: &ldquo;{order.cake.cakeMessage}&rdquo;
+                            </p>
+                          )}
+                          {extrasList.length > 0 && (
+                            <p className="text-[11px] text-[#3e3a52]">
+                              Extras: {extrasList.join(', ')}
+                            </p>
+                          )}
+                          {!order.cake.decorationNotes &&
+                            !order.cake.cakeMessage &&
+                            extrasList.length === 0 && (
+                              <span className="text-[11px] text-[#544f69] italic">
+                                Estándar taller
+                              </span>
+                            )}
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${statusMeta.colorClass}`}
+                          >
+                            {statusMeta.label}
+                          </span>
+                          {order.status === 'cancelado' && order.cancellationReason && (
+                            <p className="text-[10px] text-rose-800 mt-1 max-w-[180px] whitespace-normal leading-tight">
+                              Motivo: {order.cancellationReason}
+                            </p>
+                          )}
+
+                          {isAdmin && (
+                            <div className="mt-1.5 no-print">
+                              <select
+                                aria-label={`Cambiar estado de pedido ${order.orderNumber}`}
+                                value={order.status}
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value as OrderStatus;
+                                  const nextLabel = STATUS_LABELS[nextStatus]?.label || nextStatus;
+                                  onUpdateOrderStatus(
+                                    order.id,
+                                    nextStatus,
+                                    `Estado actualizado a ${nextLabel} desde Tabulación Producción.`
+                                  );
+                                }}
+                                className="px-2 py-1 text-[11px] bg-[#f7f6fc] border border-[#cfcbe0] rounded-md text-[#1a1826] focus:outline-none focus:border-[#186053] cursor-pointer"
+                              >
+                                {Object.entries(STATUS_LABELS).map(([key, meta]) => (
+                                  <option key={key} value={key}>
+                                    {meta.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+
+                          {isProduccion && order.status !== 'cancelado' && order.status !== 'entregado' && (
+                            <div className="mt-1.5 flex items-center gap-1 no-print">
+                              <button
+                                type="button"
+                                disabled={order.status === 'en_produccion'}
+                                onClick={() =>
+                                  onUpdateOrderStatus(
+                                    order.id,
+                                    'en_produccion',
+                                    'Estado actualizado a En Producción por Taller.'
+                                  )
+                                }
+                                className={`px-2 py-1 text-[11px] font-semibold rounded border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                                  order.status === 'en_produccion'
+                                    ? 'bg-[#fef3c7] text-[#92400e] border-[#f59e0b]'
+                                    : 'bg-[#f7f6fc] text-[#1a1826] border-[#cfcbe0] hover:bg-[#fef3c7]'
+                                }`}
+                              >
+                                En producción
+                              </button>
+                              <button
+                                type="button"
+                                disabled={order.status === 'listo_despacho'}
+                                onClick={() =>
+                                  onUpdateOrderStatus(
+                                    order.id,
+                                    'listo_despacho',
+                                    'Estado actualizado a Listo por Taller.'
+                                  )
+                                }
+                                className={`px-2 py-1 text-[11px] font-semibold rounded border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                                  order.status === 'listo_despacho'
+                                    ? 'bg-[#dcfce7] text-[#166534] border-[#22c55e]'
+                                    : 'bg-[#f7f6fc] text-[#1a1826] border-[#cfcbe0] hover:bg-[#dcfce7]'
+                                }`}
+                              >
+                                Listo
+                              </button>
+                            </div>
+                          )}
+
+                          {canEditOrders && onEditOrder && order.status !== 'cancelado' && (
+                            <div className="mt-1.5 no-print">
+                              <button
+                                type="button"
+                                onClick={() => onEditOrder(order)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#6d28a6] bg-[#f4effc] hover:bg-[#e8dbfb] border border-[#dfd2f4] rounded-md transition-colors cursor-pointer"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>Editar</span>
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* PDF Generation Actions Modal (Print, Download, or Send via WhatsApp) */}
+      {showPdfModal && generatedPdf && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1a1826]/55 backdrop-blur-xs p-0 sm:p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pdf-modal-title"
+        >
+          <div className="bg-white/95 backdrop-blur-lg rounded-t-3xl sm:rounded-2xl border border-[#cfcbe0] max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 pb-safe space-y-5 shadow-2xl">
+            <div className="w-10 h-1 bg-[#cfcbe0] rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-3 border-b border-[#e7e5f2] pb-4">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6d28a6]">
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Documento PDF Listo</span>
+                </span>
+                <h3
+                  id="pdf-modal-title"
+                  className="font-serif-title text-xl font-bold text-[#1a1826] mt-1"
+                >
+                  Hoja de Trabajo de Producción
+                </h3>
+                <p className="text-xs text-[#3e3a52] mt-0.5 font-mono break-all">
+                  {generatedPdf.fileName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPdfModal(false)}
+                aria-label="Cerrar ventana"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#3e3a52] hover:bg-[#f7f6fc] rounded-lg cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-[#f7f6fc] border border-[#dcd9ea] rounded-xl p-4 space-y-2 text-xs text-[#3e3a52]">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#3e3a52]">Filtro aplicado:</span>
+                <strong className="text-[#1a1826] text-right">{filterLabel}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#3e3a52]">Pedidos incluidos:</span>
+                <strong className="font-mono text-[#1a1826]">{filteredOrders.length}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#3e3a52]">Resumen taller:</span>
+                <strong className="text-[#6d28a6] text-right">{summaryStats.headline}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#3e3a52]">Total porciones:</span>
+                <strong className="font-mono text-[#186053]">
+                  {summaryStats.totalPorciones} porciones
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={handlePrintWorksheet}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-white bg-[#6d28a6] hover:bg-[#561e85] rounded-xl transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Imprimir</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDownloadPdf(generatedPdf)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-[#1a1826] bg-[#f7f6fc] hover:bg-[#eeecf7] border border-[#cfcbe0] rounded-xl transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Descargar PDF</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isSendingPdf}
+                onClick={() => handleSendPdfToWhatsApp(generatedPdf)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-white bg-[#186053] hover:bg-[#124b40] rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                <span>Enviar WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
 @layer base {
+  html,
   body {
     font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #f6f5f1;
-    color: #1f1e1c;
+    background-color: #f5f4fa;
+    color: #1a1826;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -13,6 +16,27 @@
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #6d28a6;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .font-serif-title {
@@ -25,7 +49,7 @@
 
 /* Custom dotted perforation line for the official physical receipt format */
 .perforated-border {
-  background-image: linear-gradient(to right, #a8a29e 50%, rgba(255, 255, 255, 0) 0%);
+  background-image: linear-gradient(to right, #9b95ad 50%, rgba(255, 255, 255, 0) 0%);
   background-position: bottom;
   background-size: 14px 2px;
   background-repeat: repeat-x;
@@ -45,9 +69,14 @@
     margin: 5mm;
     size: portrait;
   }
+  html,
   body {
     background-color: white !important;
     color: black !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body:not(.printing-pos-thermal) {
     font-size: 10px !important;
   }
   .no-print {
@@ -90,6 +119,10 @@
 }
 
 /* Thermal POS Printer Styles */
+#pos-thermal-print-root {
+  display: none;
+}
+
 .pos-ticket-paper {
   font-family: 'Courier New', Courier, monospace;
   font-size: 11px;
@@ -97,3 +130,4 @@
   color: #000;
   background: #fff;
 }
+
